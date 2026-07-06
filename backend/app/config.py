@@ -9,7 +9,7 @@ from pydantic_settings import BaseSettings, SettingsConfigDict
 
 class Settings(BaseSettings):
     # --- Auth ---
-    secret_key: str = "dev-only-secret-change-me"
+    secret_key: str
     algorithm: str = "HS256"
     access_token_expire_minutes: int = 480  # 8 hour workday
 

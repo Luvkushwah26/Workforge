@@ -145,5 +145,3 @@ disruptive: Attendance, Leave Management, CRM, WhatsApp integration,
 Inventory, Billing/Invoicing, Reports/Analytics, Document Management,
 Knowledge Base.
 
-See the chat response this project shipped with for a fuller list of
-suggested next steps and trade-offs.
