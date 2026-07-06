@@ -26,11 +26,11 @@ app = FastAPI(
     lifespan=lifespan,
 )
 
-# In local dev the frontend runs on Vite's default port. Update this list
-# (or load it from an env var) once you have a real deployment domain.
+# In local dev the frontend runs on Vite's default port. In production, set
+# CORS_ORIGINS in your environment to your deployed frontend's URL.
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["http://localhost:5173", "http://127.0.0.1:5173"],
+    allow_origins=settings.cors_origins_list,
     allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],
