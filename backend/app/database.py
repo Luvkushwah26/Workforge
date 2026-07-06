@@ -1,19 +1,16 @@
 """
-Database connection setup.
-
-SQLite needs `check_same_thread: False` because FastAPI can use a request
-from a different thread than the one that opened the connection. This flag
-is a no-op (and harmless) for Postgres, so nothing changes here when you
-migrate later.
+Database connection setup. Postgres-only (Neon in production, a local
+Postgres instance for development) - see README for setup.
 """
 from sqlalchemy import create_engine
 from sqlalchemy.orm import declarative_base, sessionmaker
 
 from app.config import settings
 
-connect_args = {"check_same_thread": False} if settings.database_url.startswith("sqlite") else {}
-
-engine = create_engine(settings.database_url, connect_args=connect_args)
+# pool_pre_ping avoids errors from Neon's free-tier compute suspending after
+# a few minutes of inactivity - it checks a connection is alive before
+# handing it out instead of failing on a stale one.
+engine = create_engine(settings.database_url, pool_pre_ping=True)
 SessionLocal = sessionmaker(autocommit=False, autoflush=False, bind=engine)
 
 Base = declarative_base()

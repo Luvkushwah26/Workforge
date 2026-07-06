@@ -1,14 +1,17 @@
 """
 Creates the first admin account so you can log in to a brand new install.
 
-Usage:
+Usage (interactive, for local dev):
     python seed_admin.py
 
-Run this once, after installing dependencies and before starting the server
-for the first time. Safe to re-run - it does nothing if an admin already
-exists.
+Usage (non-interactive, for hosts without an interactive shell, e.g. a
+one-off Render job): set these environment variables, then run the script:
+    ADMIN_NAME, ADMIN_USERNAME, ADMIN_EMAIL, ADMIN_PASSWORD
+
+Safe to re-run either way - it does nothing if an admin already exists.
 """
 import getpass
+import os
 
 from app.auth.security import hash_password
 from app.database import Base, SessionLocal, engine
@@ -24,11 +27,27 @@ def main():
             print("An admin user already exists. Nothing to do.")
             return
 
-        print("Create the first WorkForge admin account:")
-        name = input("Full name: ").strip()
-        username = input("Username: ").strip()
-        email = input("Email: ").strip()
-        password = getpass.getpass("Password (min 8 characters): ")
+        env_values = {
+            "name": os.getenv("ADMIN_NAME"),
+            "username": os.getenv("ADMIN_USERNAME"),
+            "email": os.getenv("ADMIN_EMAIL"),
+            "password": os.getenv("ADMIN_PASSWORD"),
+        }
+
+        if all(env_values.values()):
+            print("Creating admin account from ADMIN_* environment variables.")
+            name, username, email, password = (
+                env_values["name"],
+                env_values["username"],
+                env_values["email"],
+                env_values["password"],
+            )
+        else:
+            print("Create the first WorkForge admin account:")
+            name = input("Full name: ").strip()
+            username = input("Username: ").strip()
+            email = input("Email: ").strip()
+            password = getpass.getpass("Password (min 8 characters): ")
 
         if len(password) < 8:
             print("Password must be at least 8 characters. Aborting.")

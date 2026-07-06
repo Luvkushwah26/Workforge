@@ -22,7 +22,7 @@ class User(Base):
     hashed_password = Column(String(255), nullable=False)
     role = Column(Enum(UserRole), nullable=False, default=UserRole.member)
     profile_picture = Column(String(500), nullable=True)
-    is_active = Column(Integer, default=1)  # simple 1/0 flag, keeps SQLite -> Postgres trivial
+    is_active = Column(Integer, default=1)  # simple 1/0 flag rather than Boolean
     created_at = Column(DateTime(timezone=True), server_default=func.now())
 
     # Tasks this user created vs. tasks assigned to them are different relationships,

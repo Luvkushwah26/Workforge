@@ -3,9 +3,9 @@
 An internal business management system: projects, tasks, categories, comments,
 and attachments, built for a small team (5–20 people).
 
-- **Backend:** FastAPI + SQLAlchemy + SQLite, JWT auth
+- **Backend:** FastAPI + SQLAlchemy + Postgres, JWT auth
 - **Frontend:** React + Vite + Tailwind CSS v4, dark mode by default
-- **Storage:** SQLite for V1 (swap to Postgres later by changing one line)
+- **Database:** Postgres (Neon's free tier in production; local Postgres or a free Neon branch for development)
 
 ---
 
@@ -45,6 +45,11 @@ WorkForge/
 
 ### 1. Backend
 
+You need a Postgres database to point at - the easiest option is a free
+[Neon](https://neon.tech) project even for local development, so you don't
+need to install Postgres yourself. Create one and copy its connection
+string.
+
 ```bash
 cd backend
 python3 -m venv venv
@@ -52,8 +57,9 @@ source venv/bin/activate        # Windows: venv\Scripts\activate
 pip install -r requirements.txt
 
 cp .env.example .env
-# Open .env and set SECRET_KEY to a real random value:
-python -c "import secrets; print(secrets.token_hex(32))"
+# Open .env and set:
+#   SECRET_KEY   - generate with: python -c "import secrets; print(secrets.token_hex(32))"
+#   DATABASE_URL - your Neon (or local Postgres) connection string
 
 python seed_admin.py            # create your first admin login
 uvicorn app.main:app --reload   # http://localhost:8000
@@ -89,6 +95,46 @@ Log in with the admin account you created via `seed_admin.py`.
 - **Comments:** per-task discussion thread
 - **Attachments:** upload/download images, PDFs, ZIPs, and common documents (10 MB limit, extension-checked)
 - **Profile page:** your info, assigned tasks, completed tasks, recent activity
+
+## Deploying for Free (no domain, no VPS)
+
+This works with WorkForge's design as-is - the app already runs on Postgres,
+which is what a real free deployment needs (more on why below).
+
+1. **Push this repo to GitHub** (a free private repo is fine).
+2. **Database - [Neon](https://neon.tech):** free forever, no credit card, no
+   expiry. Create a project, copy the connection string.
+3. **Backend - [Render](https://render.com):** free web service, no credit
+   card. New Web Service → connect your repo → Root Directory `backend` →
+   this repo includes `render.yaml` so Render can pick up the build/start
+   commands automatically. Set env vars: `SECRET_KEY` (Render can generate
+   one), `DATABASE_URL` (your Neon string), `CORS_ORIGINS` (your Vercel URL,
+   added after step 4).
+4. **Frontend - [Vercel](https://vercel.com):** import the repo; `vercel.json`
+   at the root already points Vercel at the `frontend` folder, its build
+   output, and the SPA rewrite rule React Router needs. Set env var
+   `VITE_API_URL` to your Render backend's URL.
+5. **Create the first login:** run `seed_admin.py` against the deployed
+   database - either via Render's Shell tab, or locally with `DATABASE_URL`
+   temporarily pointed at Neon and `ADMIN_NAME`/`ADMIN_USERNAME`/
+   `ADMIN_EMAIL`/`ADMIN_PASSWORD` set as env vars (the script supports both).
+
+**Note on Vercel's Hobby plan:** its terms restrict free usage to
+non-commercial, personal projects - defined broadly enough (anyone involved
+gaining financially, including a paid employee using the tool) that an
+internal company tool arguably doesn't qualify, even with no public traffic.
+Enforcement risk for a tiny private team is low, but it's worth knowing if
+you'd rather stay strictly within the plan's terms; Vercel's Pro plan or an
+alternative like Netlify (whose free tier explicitly allows commercial use)
+sidesteps the question entirely.
+
+**Known trade-off:** Render's free tier spins a service down after 15 minutes
+of inactivity (first request after that takes 30-60s to wake back up) and
+resets its local disk on every spin-down. That's why the database lives on
+Neon rather than a local file - but it also means uploaded task attachments
+won't survive a spin-down on the free tier. Fine for trying this out with
+your team; worth revisiting (e.g. Cloudflare R2 for attachment storage)
+before relying on it daily.
 
 ## Deliberately Not Built Yet
 

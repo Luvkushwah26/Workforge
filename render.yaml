@@ -1,0 +1,25 @@
+# Render Blueprint for the WorkForge API.
+# Optional: use "New +" > "Blueprint" in Render and point it at this repo to
+# provision the service below automatically. You can also skip this file
+# entirely and configure the same settings by hand in "New +" > "Web Service".
+services:
+  - type: web
+    name: workforge-api
+    runtime: python
+    plan: free
+    rootDir: backend
+    buildCommand: pip install -r requirements.txt
+    startCommand: uvicorn app.main:app --host 0.0.0.0 --port $PORT
+    envVars:
+      - key: SECRET_KEY
+        generateValue: true
+      - key: DATABASE_URL
+        sync: false # paste your Neon connection string in the Render dashboard
+      - key: CORS_ORIGINS
+        sync: false # your Netlify URL, e.g. https://your-app.netlify.app
+      - key: ACCESS_TOKEN_EXPIRE_MINUTES
+        value: "480"
+      - key: UPLOAD_DIR
+        value: ../uploads
+      - key: MAX_UPLOAD_MB
+        value: "10"
