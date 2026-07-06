@@ -1,0 +1,69 @@
+import { NavLink } from "react-router-dom";
+import { LayoutDashboard, FolderKanban, ListChecks, Tags, Users, LogOut, Flame } from "lucide-react";
+import { useAuth } from "../hooks/useAuth";
+import Avatar from "./Avatar";
+
+const NAV_ITEMS = [
+  { to: "/", label: "Dashboard", icon: LayoutDashboard, end: true },
+  { to: "/projects", label: "Projects", icon: FolderKanban },
+  { to: "/tasks", label: "Tasks", icon: ListChecks },
+  { to: "/categories", label: "Categories", icon: Tags },
+  { to: "/team", label: "Team", icon: Users, adminOnly: true },
+];
+
+export default function Sidebar() {
+  const { user, logout } = useAuth();
+
+  return (
+    <aside className="flex h-screen w-60 shrink-0 flex-col border-r border-border bg-surface">
+      <div className="flex items-center gap-2 px-5 py-5">
+        <div className="flex h-7 w-7 items-center justify-center rounded-md bg-accent text-bg">
+          <Flame size={16} strokeWidth={2.5} />
+        </div>
+        <span className="font-display text-[15px] font-semibold tracking-tight text-ink">
+          WorkForge
+        </span>
+      </div>
+
+      <nav className="flex-1 space-y-1 px-3">
+        {NAV_ITEMS.filter((item) => !item.adminOnly || user?.role === "admin").map((item) => (
+          <NavLink
+            key={item.to}
+            to={item.to}
+            end={item.end}
+            className={({ isActive }) =>
+              `flex items-center gap-2.5 rounded-lg px-3 py-2 text-sm font-medium transition ${
+                isActive
+                  ? "bg-accent-muted text-accent"
+                  : "text-ink-muted hover:bg-surface-hover hover:text-ink"
+              }`
+            }
+          >
+            <item.icon size={17} />
+            {item.label}
+          </NavLink>
+        ))}
+      </nav>
+
+      <div className="border-t border-border p-3">
+        <NavLink
+          to="/profile"
+          className="flex items-center gap-2.5 rounded-lg px-2 py-2 text-sm transition hover:bg-surface-hover"
+        >
+          <Avatar name={user?.name} size={30} />
+          <div className="min-w-0 flex-1">
+            <p className="truncate font-medium text-ink">{user?.name}</p>
+            <p className="truncate text-xs capitalize text-ink-muted">{user?.role}</p>
+          </div>
+        </NavLink>
+        <button
+          onClick={logout}
+          className="mt-1 flex w-full items-center gap-2.5 rounded-lg px-3 py-2 text-sm text-ink-muted transition hover:bg-surface-hover hover:text-ink"
+        >
+          <LogOut size={17} />
+          Log out
+        </button>
+      </div>
+    </aside>
+  );
+}
