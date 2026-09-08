@@ -11,6 +11,7 @@ from app.utils.migrations import require_schema_current
 from app.routers import attachments, auth, categories, comments, dashboard, projects, tasks, users
 from app.routers import platform
 from app.routers import task_v2
+from app.routers import customers, crm
 
 
 @asynccontextmanager
@@ -47,6 +48,8 @@ app.include_router(comments.router)
 app.include_router(attachments.router)
 app.include_router(dashboard.router)
 app.include_router(platform.router)
+app.include_router(customers.router)
+app.include_router(crm.router)
 
 app.mount("/uploads", StaticFiles(directory=settings.upload_dir), name="uploads")
 

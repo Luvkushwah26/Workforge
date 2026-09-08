@@ -13,6 +13,14 @@ from app.services.events import audit
 router = APIRouter(tags=["platform"])
 
 
+@router.get("/directory/users")
+def directory_users(search: str = Query("", max_length=100), offset: int = Query(0, ge=0), limit: int = Query(25, ge=1, le=100),
+                    db: Session = Depends(get_db), user: User = Depends(get_current_user)):
+    query = select(User.id, User.name).where(User.is_active == 1, User.name.ilike(f"%{search}%"))
+    total = db.scalar(select(func.count()).select_from(query.subquery()))
+    return {"items": [dict(row) for row in db.execute(query.order_by(User.name, User.id).offset(offset).limit(limit)).mappings()], "total": total, "offset": offset, "limit": limit}
+
+
 def page(query, db, offset, limit):
     total = db.scalar(select(func.count()).select_from(query.order_by(None).subquery()))
     return {"items": db.scalars(query.offset(offset).limit(limit)).all(), "total": total, "offset": offset, "limit": limit}

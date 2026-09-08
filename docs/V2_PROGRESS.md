@@ -10,7 +10,7 @@ Updated: 2026-09-08. **V2 is incomplete. This is an isolated development checkpo
 - Supplied `AGENTS.md` copied into checkout and read. Plan: `docs/V2_IMPLEMENTATION_PLAN.md` (full V2 scope retained).
 - Production was never accessed. The user subsequently authorized a dedicated disposable Neon development branch; all database validation used that branch. Credentials are local, outside this repository, and are not included in evidence.
 
-## PostgreSQL validation gate — passed
+## PostgreSQL validation gate â€” passed
 
 Validated on the authorized disposable PostgreSQL **18.6** branch on 2026-09-08. Its initial public schema was an unversioned V1 copy. Read-only inspection and frozen `0001_v1` adoption validation passed before stamping. Then `alembic current`, baseline adoption, `upgrade head`, and `current` completed through `0002_platform` and `0003_task_v2`. No unexpected drift was ignored.
 
@@ -58,11 +58,23 @@ Seed inspection: 3 roles, 43 permissions, 6 categories, 4 task templates; zero d
 - Task comments notify watchers/assignee/creator excluding actor; dashboard now reads stored task activity.
 - Pending: further concurrent-request stress coverage; checklist ID-preserving updates if needed; template editing UI and richer searchable selectors; tag filters; profile activity conversion; assignment-role checks in all frontend controls; recurrence failure isolation for inactive assignees. Dependency changes and task completion now share a transaction advisory lock; regression coverage rejects an unfinished blocker on a completed task. No shared calendar yet.
 
+### M4 â€” Clients and CRM implemented and validated
+
+- Additive frozen `0004_customers_crm`: clients, contacts, configurable product catalog, installations, notes, leads, opportunities and follow-ups; optional indexed task/client FK. Original V1 tables/records preserved.
+- Sequence-generated `CG-0001` style codes independent of primary keys; archive/restore with audit, no destructive client deletion; serialized primary-contact updates and partial unique index.
+- Paginated searchable clients and sales lists; client Overview/Contacts/Products/Tasks/Notes/Activity sections, account editing, installations and catalog settings. Support/subscription/finance/document tabs follow their owning milestones.
+- Separate leads/opportunities, eight-stage pipeline, follow-up scheduling/rescheduling/completion, atomic repeat-safe conversion linking contacts/opportunities and preserving lead history.
+- Bounded deduplicated due-reminder processing in explicit `run_jobs.py`; no startup jobs or external scheduler installed.
+- Searchable paginated reference controls, shared table/form/error/pagination components, permission-aware customer navigation, task client links/filter/composer, and CRM notification links.
+- Full PostgreSQL suite: **27 passed, 0 skipped** in 437.99 seconds, including all migration/adoption/drift/startup tests and four M4 workflow tests. Separate M4 subset: 4 passed. Frontend: **7 passed**, lint clean, build passed.
+- Real backend/frontend browser smoke: client/contact/installation/note creation, lead, opportunity, follow-up completion, pipeline stage change, lead conversion, archive/restore and mobile client navigation passed with no page errors. Evidence: `../../../work/v2-m4-browser-smoke.json`.
+- Development public upgrade `0003 -> 0004` repeated in-memory comparisons of frozen V1 columns: all values and counts unchanged (3 users, 1 project, 6 categories, 12 tasks, 0 comments, 0 attachments). Evidence: `../../../work/v2-m4-db-preservation.json`.
+
 ## Remaining full scope
 
 | Milestone | Exact pending work |
 | --- | --- |
-| M4 Clients/CRM | Client/contact models and APIs, sequence codes, archive behavior, products/installations/catalog, client tabs; leads/opportunities/followups/pipeline/conversion and history; tests. |
+| M4 Clients/CRM | Implemented above. Integrate future module profile tabs in M5/M6; cross-module aggregate reporting/calendar in M8. |
 | M5 Support/documents | Tickets/queues/messages/internal notes/SLA/assignment, safe per-client integration authentication/idempotency, PHP sample and CLASSGURU_SUPPORT_INTEGRATION.md; reusable document storage and legacy attachment migration/access checks; tests. Existing public uploads mount remains V1 behavior and must be addressed. |
 | M6 Subscription/finance | Plans/subscriptions/history/renewals, expiry reminders; decimal invoices/items/payments/balances/status/print; expenses/categories/receipts; API/UI/tests. |
 | M7 Team/resources | Optional employee profiles, attendance/check-in/out/corrections/approvals/month summaries, configurable leave types/workflow; knowledge articles/linking, asset register; API/UI/tests. |
@@ -79,12 +91,12 @@ Seed inspection: 3 roles, 43 permissions, 6 categories, 4 task templates; zero d
 - Running Vite and Uvicorn together with Edge/Playwright on a separate synthetic development schema: login, independent two-task creation, Kanban status, checklist completion, following, persisted theme/accent after reload, and mobile navigation passed; no page errors or mobile horizontal overflow. Fixed shared form labels so controls have stable accessible names and retain common styling.
 - Fixed PostgreSQL response serialization after commit for saved filters/templates/recurrence, and serialized dependency/completion changes. Regression tests included.
 - Local redacted evidence/scripts live outside Git under `../../../work/` (`v2-db-before.json`, `v2-db-after.json`, `v2-db-validated.json`, `v2-api-smoke.json`, `v2-browser-smoke.json`). They contain no copied record content or credentials.
-- Prior commits: `a0d6ace`, `22378ed`, `a472ea6`, `19c7b4a`. The validated gate fixes are the next coherent commit. Remote CI, release security audit and production deployment have not run.
+- Prior commits: `a0d6ace`, `22378ed`, `a472ea6`, `19c7b4a`. Validated gate commit: `44417cd`. M4 is the next coherent commit. Remote CI, release security audit and production deployment have not run.
 
 ## Resume commands and next work
 
 1. Read AGENTS.md and this file; inspect `git status --short --branch` and `git log -10 --oneline` before touching unfinished work.
 2. Keep the authorized test URL in process environment or local untracked configuration only. Set `WORKFORGE_TEST_AUTHORIZED_TARGET` to the exact disposable `hostname/database` for a remote database. Do not load production configuration.
 3. From backend run `.\.venv\Scripts\python.exe -m pytest -p no:cacheprovider`; from frontend run `npm test`, `npm run lint`, `npm run build`.
-4. The existing development public schema is already at `0003_task_v2`; do **not** adopt/stamp V1 again. Future revisions use `alembic upgrade head` after review.
-5. Current milestone: M1/M2/M3 database validation checkpoint complete. Next: **M4 Clients/CRM**, then M5–M9. Remaining M2/M3 polish above is still required for release.
+4. The existing development public schema is already at `0004_customers_crm`; do **not** adopt/stamp V1 again. Future revisions use `alembic upgrade head` after review.
+5. Current milestone: M4 Clients/CRM validated. Next: **M5 Support/Documents**, then M6â€“M9. Remaining M2/M3 polish above is still required for release.

@@ -28,7 +28,7 @@ def require_permission(code):
 
 ENTITY_PERMISSIONS = {
     "task": "tasks.view", "project": "projects.view", "client": "clients.view",
-    "lead": "crm.view", "support_ticket": "support.view", "subscription": "subscriptions.view",
+    "lead": "crm.view", "opportunity": "crm.view", "support_ticket": "support.view", "subscription": "subscriptions.view",
     "invoice": "billing.view", "payment": "billing.view", "expense": "expenses.view",
     "employee": "employees.view", "leave_request": "leave.manage", "attendance": "attendance.manage",
     "knowledge_article": "knowledge.view", "document": "documents.view", "asset": "assets.view",

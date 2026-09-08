@@ -29,6 +29,7 @@ class Task(Base):
     category_id = Column(Integer, ForeignKey("categories.id"), nullable=True)
     created_by = Column(Integer, ForeignKey("users.id"), nullable=False)
     assigned_to = Column(Integer, ForeignKey("users.id"), nullable=True)
+    client_id = Column(Integer, ForeignKey("clients.id"), nullable=True, index=True)
 
     priority = Column(Enum(TaskPriority), default=TaskPriority.medium, nullable=False)
     status = Column(Enum(TaskStatus), default=TaskStatus.todo, nullable=False)

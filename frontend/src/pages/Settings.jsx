@@ -3,9 +3,10 @@ import { useAuth } from "../hooks/useAuth";
 import PageHeader from "../components/PageHeader";
 import { Field, Select } from "../components/Fields";
 import { errorMessage } from "../utils/errors";
+import ProductCatalog from "../components/ProductCatalog";
 
 export default function Settings() {
-  const { preferences, savePreferences } = useAuth();
+  const { preferences, savePreferences, can } = useAuth();
   const [error, setError] = useState("");
   const [saving, setSaving] = useState(false);
   async function change(key, value) {
@@ -22,5 +23,5 @@ export default function Settings() {
       <Field label="Accent"><Select disabled={saving} value={preferences.accent} onChange={(e) => change("accent", e.target.value)}>{["blue", "purple", "green", "orange", "rose"].map((color) => <option key={color} value={color}>{color[0].toUpperCase() + color.slice(1)}</option>)}</Select></Field>
       <label className="flex gap-3 text-sm"><input type="checkbox" disabled={saving} checked={preferences.notifications_enabled} onChange={(e) => change("notifications_enabled", e.target.checked)} /> Enable in-app notifications</label>
       <p className="text-sm text-ink-muted">Preferences are saved to your account.</p>
-    </section></div>;
+    </section>{can("settings.manage") && <ProductCatalog />}</div>;
 }

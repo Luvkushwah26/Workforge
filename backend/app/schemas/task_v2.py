@@ -62,7 +62,7 @@ class FilterInput(BaseModel):
 
     @model_validator(mode="after")
     def known_filters(self):
-        if set(self.filters) - {"project_id", "category_id", "assigned_to", "status", "priority", "search"}:
+        if set(self.filters) - {"project_id", "category_id", "client_id", "assigned_to", "status", "priority", "search"}:
             raise ValueError("Unknown task filter")
         if any(len(str(value)) > 200 for value in self.filters.values()):
             raise ValueError("Filter value too long")

@@ -1,6 +1,7 @@
 import pytest
 from alembic import command
 from alembic.migration import MigrationContext
+from alembic.script import ScriptDirectory
 from sqlalchemy import select, func, text
 from fastapi.testclient import TestClient
 
@@ -37,7 +38,7 @@ def test_seeds_are_unique_and_upgrading_head_again_is_noop(db, migrated_engine):
         config = alembic_config()
         config.attributes["connection"] = connection
         command.upgrade(config, "head")
-        assert MigrationContext.configure(connection).get_current_revision() == "0003_task_v2"
+        assert MigrationContext.configure(connection).get_current_revision() == ScriptDirectory.from_config(config).get_current_head()
     after = [db.scalar(select(func.count()).select_from(model)) for model in models]
     assert before == after
 

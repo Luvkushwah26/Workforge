@@ -22,6 +22,7 @@ def list_tasks(
     response: Response,
     project_id: Optional[int] = None,
     category_id: Optional[int] = None,
+    client_id: Optional[int] = None,
     status_filter: Optional[TaskStatus] = None,
     priority: Optional[TaskPriority] = None,
     assigned_to: Optional[int] = None,
@@ -41,6 +42,8 @@ def list_tasks(
         query = query.filter(Task.project_id == project_id)
     if category_id:
         query = query.filter(Task.category_id == category_id)
+    if client_id:
+        query = query.filter(Task.client_id == client_id)
     if status_filter:
         query = query.filter(Task.status == status_filter)
     if priority:

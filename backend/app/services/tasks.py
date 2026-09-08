@@ -3,6 +3,7 @@ from sqlalchemy import select, text
 
 from app.auth.permissions import effective_permissions, ensure_permission
 from app.models.category import Category
+from app.models.customers import Client
 from app.models.project import Project
 from app.models.task import Task, TaskStatus
 from app.models.task_v2 import TaskDependency
@@ -13,11 +14,13 @@ from app.services.events import activity, notify
 def validate_references(db, rows):
     """Validate the whole batch before writing; report zero-based row/field locations."""
     errors = []
-    for field, model in (("project_id", Project), ("category_id", Category), ("assigned_to", User)):
+    for field, model in (("project_id", Project), ("category_id", Category), ("assigned_to", User), ("client_id", Client)):
         ids = {row.get(field) for row in rows if row.get(field) is not None}
         query = select(model.id).where(model.id.in_(ids))
         if model is User:
             query = query.where(User.is_active == 1)
+        if model is Client:
+            query = query.where(Client.status != "archived")
         valid = set(db.scalars(query).all()) if ids else set()
         for index, row in enumerate(rows):
             if row.get(field) is not None and row[field] not in valid:
@@ -47,6 +50,8 @@ def create_many(db, user, rows):
     validate_references(db, rows)
     if any(row.get("assigned_to") for row in rows):
         ensure_permission(db, user, "tasks.assign")
+    if any(row.get("client_id") for row in rows):
+        ensure_permission(db, user, "clients.view")
     tasks = []
     for row in rows:
         task = Task(**row, created_by=user.id)
@@ -66,6 +71,8 @@ def update_one(db, user, task, changes):
     changed = {key: value for key, value in changes.items() if getattr(task, key) != value}
     if "assigned_to" in changed:
         ensure_permission(db, user, "tasks.assign")
+    if "client_id" in changed:
+        ensure_permission(db, user, "clients.view")
     if changes.get("status") == TaskStatus.done:
         blocked = db.scalar(select(Task.id).join(TaskDependency, TaskDependency.depends_on_id == Task.id).where(
             TaskDependency.task_id == task.id, Task.status != TaskStatus.done).limit(1))

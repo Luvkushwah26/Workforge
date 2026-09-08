@@ -4,11 +4,12 @@ import Button from "./Button";
 import { Field, Input, Select, Textarea } from "./Fields";
 import { bulkCreateTasks } from "../services/tasks";
 import { errorMessage } from "../utils/errors";
+import { SearchSelect } from "./ResourceUI";
 
 const blank = () => ({ key: crypto.randomUUID(), title: "", description: "", project_id: "", category_id: "", assigned_to: "", priority: "medium", status: "todo", deadline: "" });
 
-export default function MultiTaskComposer({ projects, categories, users, onCreated, onCancel, templates = [] }) {
-  const [rows, setRows] = useState(() => [blank()]);
+export default function MultiTaskComposer({ projects, categories, users, onCreated, onCancel, templates = [], allowClient = false, defaultClient = "" }) {
+  const [rows, setRows] = useState(() => [{ ...blank(), client_id: defaultClient }]);
   const [errors, setErrors] = useState([]);
   const [error, setError] = useState("");
   const [saving, setSaving] = useState(false);
@@ -23,7 +24,7 @@ export default function MultiTaskComposer({ projects, categories, users, onCreat
     setErrors([]);
     try {
       const payload = rows.map(({ key: _key, ...row }) => ({ ...row, project_id: Number(row.project_id), category_id: row.category_id ? Number(row.category_id) : null,
-        assigned_to: row.assigned_to ? Number(row.assigned_to) : null, deadline: row.deadline ? new Date(`${row.deadline}T23:59:00`).toISOString() : null }));
+        assigned_to: row.assigned_to ? Number(row.assigned_to) : null, client_id: row.client_id ? Number(row.client_id) : null, deadline: row.deadline ? new Date(`${row.deadline}T23:59:00`).toISOString() : null }));
       await bulkCreateTasks(payload);
       onCreated();
     } catch (err) {
@@ -48,6 +49,7 @@ export default function MultiTaskComposer({ projects, categories, users, onCreat
       <Field label="Title"><Input required maxLength={200} value={row.title} onChange={(e) => update(row.key, "title", e.target.value)} /></Field>
       <Field label="Description"><Textarea value={row.description} onChange={(e) => update(row.key, "description", e.target.value)} /></Field>
       <div className="grid gap-3 sm:grid-cols-2">
+        {allowClient && <SearchSelect label="Client" endpoint="/clients" value={row.client_id} onChange={(value) => update(row.key, "client_id", value)} />}
         {[['project_id', 'Project', projects, true], ['category_id', 'Category', categories, false], ['assigned_to', 'Assignee', users, false]].map(([key, label, options, required]) => <Field key={key} label={label}><Select required={required} value={row[key]} onChange={(e) => update(row.key, key, e.target.value)}><option value="">{required ? "Select a project" : "None"}</option>{options.map((option) => <option key={option.id} value={option.id}>{option.name}</option>)}</Select></Field>)}
         <Field label="Priority"><Select value={row.priority} onChange={(e) => update(row.key, "priority", e.target.value)}>{["low", "medium", "high"].map((v) => <option key={v} value={v}>{v}</option>)}</Select></Field>
         <Field label="Status"><Select value={row.status} onChange={(e) => update(row.key, "status", e.target.value)}>{["todo", "in_progress", "done"].map((v) => <option key={v} value={v}>{v.replace("_", " ")}</option>)}</Select></Field>

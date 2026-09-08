@@ -29,6 +29,7 @@ class TaskBase(BaseModel):
     description: Optional[str] = None
     project_id: int = Field(gt=0)
     category_id: Optional[int] = Field(default=None, gt=0)
+    client_id: Optional[int] = Field(default=None, gt=0)
     assigned_to: Optional[int] = Field(default=None, gt=0)
     priority: TaskPriority = TaskPriority.medium
     status: TaskStatus = TaskStatus.todo
@@ -45,6 +46,7 @@ class TaskUpdate(BaseModel):
     description: Optional[str] = None
     project_id: Optional[int] = Field(default=None, gt=0)
     category_id: Optional[int] = Field(default=None, gt=0)
+    client_id: Optional[int] = Field(default=None, gt=0)
     assigned_to: Optional[int] = Field(default=None, gt=0)
     priority: Optional[TaskPriority] = None
     status: Optional[TaskStatus] = None

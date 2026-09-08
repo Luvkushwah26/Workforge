@@ -14,6 +14,7 @@ import { useAuth } from "../hooks/useAuth";
 import { errorMessage } from "../utils/errors";
 import api from "../services/api";
 import { Select } from "../components/Fields";
+import { SearchSelect } from "../components/ResourceUI";
 import { PriorityEdge, PriorityBadge, StatusBadge } from "../components/Badges";
 import Avatar from "../components/Avatar";
 import { formatDate, isOverdue } from "../utils/format";
@@ -43,6 +44,7 @@ export default function Tasks() {
   const filters = {
     project_id: searchParams.get("project_id") || "",
     category_id: searchParams.get("category_id") || "",
+    client_id: searchParams.get("client_id") || "",
     status_filter: searchParams.get("status") || "",
     priority: searchParams.get("priority") || "",
     assigned_to: searchParams.get("assigned_to") || "",
@@ -197,6 +199,7 @@ export default function Tasks() {
       </div>
 
       {error && <p role="alert" className="mb-4 text-priority-high">{error}</p>}
+      {can("clients.view") && <div className="mb-5 max-w-sm"><SearchSelect label="Client filter" endpoint="/clients" value={filters.client_id} onChange={(value) => updateFilter("client_id", value)} /></div>}
       {view === "list" && selected.length > 0 && <div className="mb-4 flex flex-wrap items-center gap-3 rounded-lg border border-border bg-surface p-3"><span className="text-sm">{selected.length} selected</span>
         <select aria-label="Bulk status" disabled={busy} value="" onChange={(e) => bulkChange("status", e.target.value)} className="rounded border bg-bg p-2"><option value="">Change status</option>{["todo", "in_progress", "done"].map((v) => <option key={v} value={v}>{v.replace("_", " ")}</option>)}</select>
         <select aria-label="Bulk priority" disabled={busy} value="" onChange={(e) => bulkChange("priority", e.target.value)} className="rounded border bg-bg p-2"><option value="">Change priority</option>{["low", "medium", "high"].map((v) => <option key={v}>{v}</option>)}</select>
@@ -250,6 +253,7 @@ export default function Tasks() {
       {showCreate && (
         <Modal title="New Tasks" width="max-w-3xl" onClose={() => setShowCreate(false)}>
           <MultiTaskComposer projects={projects} categories={categories} users={users} templates={templates}
+            allowClient={can("clients.view")} defaultClient={filters.client_id}
             onCancel={() => setShowCreate(false)} onCreated={() => { setShowCreate(false); setRefreshKey((v) => v + 1); }} />
         </Modal>
       )}

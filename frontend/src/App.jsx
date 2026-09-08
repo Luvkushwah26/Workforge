@@ -13,6 +13,10 @@ import Profile from "./pages/Profile";
 import Settings from "./pages/Settings";
 import Notifications from "./pages/Notifications";
 import Activity from "./pages/Activity";
+import Clients from "./pages/Clients";
+import ClientDetail from "./pages/ClientDetail";
+import CRM from "./pages/CRM";
+import CRMDetail from "./pages/CRMDetail";
 
 export default function App() {
   return (
@@ -30,6 +34,11 @@ export default function App() {
           <Route path="/settings" element={<Settings />} />
           <Route path="/notifications" element={<Notifications />} />
           <Route path="/activity" element={<Activity />} />
+          <Route path="/clients" element={<Clients />} />
+          <Route path="/clients/:id" element={<ClientDetail />} />
+          <Route path="/crm" element={<CRM />} />
+          <Route path="/crm/leads/:id" element={<CRMDetail key="lead" kind="leads" />} />
+          <Route path="/crm/opportunities/:id" element={<CRMDetail key="opportunity" kind="opportunities" />} />
 
           <Route element={<AdminRoute />}>
             <Route path="/team" element={<Team />} />
