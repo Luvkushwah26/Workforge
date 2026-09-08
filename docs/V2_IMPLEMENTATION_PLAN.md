@@ -8,7 +8,7 @@ Production: Python 3.13/FastAPI and React/Vite on Linux VPS, aaPanel/Apache; Neo
 
 ## Inspection findings
 
-- Seven existing tables: users, projects, categories, tasks, comments, attachments. PostgreSQL native enums: userrole, taskstatus, taskpriority. No Alembic or tests. Both app startup and seed_admin use create_all.
+- Six existing tables: users, projects, categories, tasks, comments, attachments. PostgreSQL native enums: userrole, taskstatus, taskpriority. No Alembic or tests. Both app startup and seed_admin use create_all.
 - Task routers enforce creator/assignee/privileged mutation rules; project/category/user mutations have stricter legacy roles. Preserve these restrictions while adding permission dependencies.
 - Task collections and lookup endpoints are unpaginated. Add bounded paginated APIs while preserving legacy array contracts.
 - Attachment rows reference tasks and random local filenames. Authenticated downloads exist, but the public `/uploads` mount bypasses authorization. Preserve stored paths and legacy download API; remove public bypass with documented compatibility impact.

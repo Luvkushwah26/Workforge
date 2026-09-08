@@ -1,147 +1,88 @@
 # WorkForge
 
-An internal business management system: projects, tasks, categories, comments,
-and attachments, built for a small team (5–20 people).
+Internal team operations application built with FastAPI, SQLAlchemy, PostgreSQL, React, Vite and Tailwind CSS v4. V1 provides authentication, projects, categories, tasks, comments, attachments and team profiles. V2 is under active development on `dev-v2`; see [implementation plan](docs/V2_IMPLEMENTATION_PLAN.md) and [exact progress](docs/V2_PROGRESS.md) before using this branch.
 
-- **Backend:** FastAPI + SQLAlchemy + Postgres, JWT auth
-- **Frontend:** React + Vite + Tailwind CSS v4, dark mode by default
-- **Database:** Postgres (Neon's free tier in production; local Postgres or a free Neon branch for development)
+## Current production architecture
 
----
+- Frontend: https://workforge.classguru.co.in — Vite static build served by Apache on a Linux VPS managed through aaPanel.
+- Backend: https://workforge-api.classguru.co.in — Python 3.13/FastAPI behind Apache reverse proxy on that VPS.
+- Database: Neon PostgreSQL 18.6. The separate VPS PostgreSQL 18 instance on port 5433 is **not** the production database.
+- Uploads: local VPS storage; preserve and back up these files alongside database backups.
 
-## Project Structure
+Render/Vercel instructions and configuration files are historical. They are not the current deployment architecture. This development effort does not deploy, change production settings, or migrate production away from Neon.
 
-```
-WorkForge/
-  backend/
-    app/
-      models/       SQLAlchemy tables: users, projects, categories, tasks, comments, attachments
-      schemas/       Pydantic request/response shapes
-      routers/       API endpoints, one file per resource
-      auth/          Password hashing, JWT issuing/verification, role checks
-      utils/         Small shared helpers (default category seed list)
-      config.py      Settings loaded from .env
-      database.py    Engine/session setup
-      main.py        App entrypoint - wires routers, CORS, uploads, startup
-    seed_admin.py    Interactive script to create the first admin account
-    requirements.txt
-    .env.example
-  frontend/
-    src/
-      layouts/        DashboardLayout (sidebar + content shell)
-      pages/           One file per screen (Dashboard, Tasks, Projects, ...)
-      components/      Reusable UI pieces (buttons, badges, modal, avatar...)
-      services/        Thin axios wrappers, one file per API resource
-      context/         AuthContext (current user, login/logout)
-      hooks/           useAuth
-      utils/           Formatting helpers, priority/status display metadata
-    .env.example
-  uploads/            Task attachment files land here at runtime
+## Development setup
+
+Use Python 3.13, Node.js 24 and a separate development PostgreSQL database. Never point development migrations or tests at production.
+
+From `backend/`:
+
+```sh
+python -m venv .venv
+# Windows PowerShell: .\.venv\Scripts\Activate.ps1
+# Linux/macOS: source .venv/bin/activate
+python -m pip install -r requirements-dev.txt
 ```
 
----
+Copy `backend/.env.example` to `backend/.env` and configure development values. From a fresh development database, run:
 
-## Getting Started
-
-### 1. Backend
-
-You need a Postgres database to point at - the easiest option is a free
-[Neon](https://neon.tech) project even for local development, so you don't
-need to install Postgres yourself. Create one and copy its connection
-string.
-
-```bash
-cd backend
-python3 -m venv venv
-source venv/bin/activate        # Windows: venv\Scripts\activate
-pip install -r requirements.txt
-
-cp .env.example .env
-# Open .env and set:
-#   SECRET_KEY   - generate with: python -c "import secrets; print(secrets.token_hex(32))"
-#   DATABASE_URL - your Neon (or local Postgres) connection string
-
-python seed_admin.py            # create your first admin login
-uvicorn app.main:app --reload   # http://localhost:8000
+```sh
+alembic upgrade head
+python seed_admin.py
+uvicorn app.main:app --reload
 ```
 
-Interactive API docs are available at `http://localhost:8000/docs` once the
-server is running - useful for exploring endpoints or testing without the
-frontend.
+For an existing V1 database, follow [MIGRATIONS.md](docs/MIGRATIONS.md) **before** upgrading. Startup now checks the Alembic revision and does not create or alter tables. The baseline adoption tool validates existing schema before stamping; rehearse on a disposable restored copy. No live database has been inspected or upgraded by this task.
 
-### 2. Frontend
+From `frontend/`:
 
-```bash
-cd frontend
-npm install
-npm run dev                     # http://localhost:5173
+```sh
+npm ci
+npm run dev
+npm run build
+npm run preview
 ```
 
-If your backend runs somewhere other than `localhost:8000`, copy
-`.env.example` to `.env` in `frontend/` and set `VITE_API_URL`.
+Vite serves development on port 5173; the API defaults to port 8000. Open `/docs` on the backend for API documentation. Production frontend output is `frontend/dist/`.
 
-Log in with the admin account you created via `seed_admin.py`.
+## Environment variables
 
----
+| Variable | Purpose |
+| --- | --- |
+| `SECRET_KEY` | Backend JWT signing secret; generate separately per environment. |
+| `DATABASE_URL` | Environment-specific PostgreSQL connection URL. |
+| `ACCESS_TOKEN_EXPIRE_MINUTES` | JWT lifetime; default 480 minutes. |
+| `UPLOAD_DIR` | Existing local attachment storage; default `../uploads` relative to backend. |
+| `MAX_UPLOAD_MB` | Attachment limit; default 10 MB. |
+| `CORS_ORIGINS` | Comma-separated allowed frontend origins. |
+| `VITE_API_URL` | Frontend API base URL; public value, never a secret. |
+| `WORKFORGE_TEST_DATABASE_URL` | Explicit disposable PostgreSQL test database; name must start `workforge_test`. |
 
-## What's Implemented (V1)
+Do not commit `.env`, credentials, database dumps or runtime uploads. Run the backend from `backend/` so existing relative upload paths remain valid.
 
-- **Auth:** JWT login/logout, protected routes, role-based permissions (admin / manager / member)
-- **Dashboard:** my tasks, pending, completed, overdue counts, open-task list, recent activity feed
-- **Users:** team directory, admin can add/remove members and set roles
-- **Projects:** create, list, delete (admin/manager)
-- **Categories:** six seeded defaults, admin can add/remove custom ones
-- **Tasks:** full CRUD, priority, status, deadline, search by title/project/assignee, filter by project/category/status/priority/assignee
-- **Comments:** per-task discussion thread
-- **Attachments:** upload/download images, PDFs, ZIPs, and common documents (10 MB limit, extension-checked)
-- **Profile page:** your info, assigned tasks, completed tasks, recent activity
+## Testing
 
-## Deploying for Free (no domain, no VPS)
+```sh
+# backend/, with WORKFORGE_TEST_DATABASE_URL set to a disposable PostgreSQL database
+python -m pytest
+# frontend/
+npm test
+npm run lint
+npm run build
+```
 
-This works with WorkForge's design as-is - the app already runs on Postgres,
-which is what a real free deployment needs (more on why below).
+Backend database fixtures create a unique schema in the explicitly supplied test database and remove only that schema afterward. Tests reject Neon hosts and non-test database names. Without the test URL, database tests are reported as skipped, **not passed**. Migration coverage includes fresh upgrade, populated V1 adoption and drift rejection. GitHub Actions is configured with disposable PostgreSQL 18 and Python 3.13; that workflow has not been run remotely during this task.
 
-1. **Push this repo to GitHub** (a free private repo is fine).
-2. **Database - [Neon](https://neon.tech):** free forever, no credit card, no
-   expiry. Create a project, copy the connection string.
-3. **Backend - [Render](https://render.com):** free web service, no credit
-   card. New Web Service → connect your repo → Root Directory `backend` →
-   this repo includes `render.yaml` so Render can pick up the build/start
-   commands automatically. Set env vars: `SECRET_KEY` (Render can generate
-   one), `DATABASE_URL` (your Neon string), `CORS_ORIGINS` (your Vercel URL,
-   added after step 4).
-4. **Frontend - [Vercel](https://vercel.com):** import the repo; `vercel.json`
-   at the root already points Vercel at the `frontend` folder, its build
-   output, and the SPA rewrite rule React Router needs. Set env var
-   `VITE_API_URL` to your Render backend's URL.
-5. **Create the first login:** run `seed_admin.py` against the deployed
-   database - either via Render's Shell tab, or locally with `DATABASE_URL`
-   temporarily pointed at Neon and `ADMIN_NAME`/`ADMIN_USERNAME`/
-   `ADMIN_EMAIL`/`ADMIN_PASSWORD` set as env vars (the script supports both).
+## V2 task APIs and worker
 
-**Note on Vercel's Hobby plan:** its terms restrict free usage to
-non-commercial, personal projects - defined broadly enough (anyone involved
-gaining financially, including a paid employee using the tool) that an
-internal company tool arguably doesn't qualify, even with no public traffic.
-Enforcement risk for a tiny private team is low, but it's worth knowing if
-you'd rather stay strictly within the plan's terms; Vercel's Pro plan or an
-alternative like Netlify (whose free tier explicitly allows commercial use)
-sidesteps the question entirely.
+`POST /tasks/` retains the V1 contract. `POST /tasks/bulk` accepts `{ "tasks": [...] }` with 1–100 independent task payloads. Validation errors identify zero-based row/field locations; database writes, activity records and notifications share one transaction. `PATCH /tasks/bulk` applies a validated change to selected IDs atomically.
 
-**Known trade-off:** Render's free tier spins a service down after 15 minutes
-of inactivity (first request after that takes 30-60s to wake back up) and
-resets its local disk on every spin-down. That's why the database lives on
-Neon rather than a local file - but it also means uploaded task attachments
-won't survive a spin-down on the free tier. Fine for trying this out with
-your team; worth revisiting (e.g. Cloudflare R2 for attachment storage)
-before relying on it daily.
+`GET /tasks/` retains its array response and supports opt-in `offset`/`limit` pagination; `X-Total-Count` supplies the total. The V2 list and Kanban use bounded pages. Existing consumers without a limit retain their V1 collection behavior.
 
-## Deliberately Not Built Yet
+Recurring tasks are generated by explicit `python run_jobs.py` runs, never application startup. A future operator-managed schedule should invoke this command using the intended environment. Row locks and unique occurrence keys prevent duplicate generation. A run creates at most one occurrence per due rule, for up to 100 rules; repeated runs catch up boundedly.
 
-Per the project brief, these are documented as future modules and the
-codebase is organized (separate routers/models per resource, no tangled
-cross-dependencies) to make adding them later straightforward rather than
-disruptive: Attendance, Leave Management, CRM, WhatsApp integration,
-Inventory, Billing/Invoicing, Reports/Analytics, Document Management,
-Knowledge Base.
+## Release and integration status
 
+This branch is a development checkpoint, not a complete V2 release. Database-backed tests must pass before marking the foundation or task milestone complete. Clients/CRM, authenticated ClassGuru support API/PHP example, subscriptions, finance, HR, documents, knowledge, assets, search/calendar/reports and full business settings remain pending as recorded in V2_PROGRESS.md. No ClassGuru source or production secrets are included.
+
+Before any separately authorized release, test database and uploads restoration together, rehearse V1 adoption and upgrade, run all tests/builds, review PostgreSQL locks/backfills, and prepare a rollback or forward-fix plan. Existing public V1 upload serving is scheduled for replacement by permission-checked generic storage in the support/documents milestone; do not treat this checkpoint as upload-security completion.
