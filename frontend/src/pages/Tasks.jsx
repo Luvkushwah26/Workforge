@@ -1,30 +1,25 @@
 import { useEffect, useState } from "react";
 import { useSearchParams, Link } from "react-router-dom";
 import { Plus, Search, ListChecks } from "lucide-react";
-import { listTasks, createTask } from "../services/tasks";
+import { pagedTasks } from "../services/tasks";
 import { listProjects } from "../services/projects";
 import { listCategories } from "../services/categories";
 import { listUsers } from "../services/users";
 import PageHeader from "../components/PageHeader";
 import Button from "../components/Button";
 import Modal from "../components/Modal";
-import { Field, Input, Select, Textarea } from "../components/Fields";
+import MultiTaskComposer from "../components/MultiTaskComposer";
+import TaskBoard from "../components/TaskBoard";
+import { useAuth } from "../hooks/useAuth";
+import { errorMessage } from "../utils/errors";
+import api from "../services/api";
+import { Select } from "../components/Fields";
 import { PriorityEdge, PriorityBadge, StatusBadge } from "../components/Badges";
 import Avatar from "../components/Avatar";
 import { formatDate, isOverdue } from "../utils/format";
 
-const EMPTY_TASK = {
-  title: "",
-  description: "",
-  project_id: "",
-  category_id: "",
-  assigned_to: "",
-  priority: "medium",
-  status: "todo",
-  deadline: "",
-};
-
 export default function Tasks() {
+  const { can } = useAuth();
   const [searchParams, setSearchParams] = useSearchParams();
 
   const [tasks, setTasks] = useState([]);
@@ -35,9 +30,15 @@ export default function Tasks() {
   const [searchInput, setSearchInput] = useState(searchParams.get("search") || "");
 
   const [showCreate, setShowCreate] = useState(false);
-  const [form, setForm] = useState(EMPTY_TASK);
   const [error, setError] = useState("");
-  const [saving, setSaving] = useState(false);
+  const [templates, setTemplates] = useState([]);
+  const [savedFilters, setSavedFilters] = useState([]);
+  const [selected, setSelected] = useState([]);
+  const [total, setTotal] = useState(0);
+  const [view, setView] = useState("list");
+  const [refreshKey, setRefreshKey] = useState(0);
+  const [busy, setBusy] = useState(false);
+  const offset = Math.max(0, Number(searchParams.get("offset")) || 0);
 
   const filters = {
     project_id: searchParams.get("project_id") || "",
@@ -52,26 +53,53 @@ export default function Tasks() {
     const next = new URLSearchParams(searchParams);
     if (value) next.set(key, value);
     else next.delete(key);
+    if (key !== "offset") next.delete("offset");
     setSearchParams(next);
   }
 
   useEffect(() => {
+    api.get("/task-templates").then(({ data }) => setTemplates(data)).catch(() => {});
+    api.get("/task-filters").then(({ data }) => setSavedFilters(data)).catch(() => {});
     Promise.all([listProjects(), listCategories(), listUsers()]).then(
       ([p, c, u]) => {
         setProjects(p);
         setCategories(c);
         setUsers(u);
       }
-    );
+    ).catch((err) => setError(errorMessage(err)));
   }, []);
 
   useEffect(() => {
     setLoading(true);
-    listTasks(filters)
-      .then(setTasks)
-      .finally(() => setLoading(false));
+    setSelected([]);
+    let active = true;
+    pagedTasks({ ...filters, offset, limit: 25 })
+      .then((data) => { if (active) { setTasks(data.items); setTotal(data.total); } })
+      .catch(() => setError("Could not load tasks. Please refresh."))
+      .finally(() => { if (active) setLoading(false); });
+    return () => { active = false; };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [searchParams]);
+  }, [searchParams, refreshKey]);
+
+  async function bulkChange(field, value) {
+    if (!value && !["assigned_to", "category_id"].includes(field)) return;
+    setBusy(true); setError("");
+    try {
+      await api.patch("/tasks/bulk", { ids: selected, [field]: ["assigned_to", "category_id"].includes(field) ? (value ? Number(value) : null) : value });
+      setRefreshKey((v) => v + 1);
+    } catch (err) { setError(errorMessage(err)); }
+    finally { setBusy(false); }
+  }
+
+  async function saveFilter() {
+    const name = window.prompt("Name this task filter");
+    if (!name?.trim()) return;
+    try {
+      const values = Object.fromEntries([...searchParams].filter(([key]) => key !== "offset"));
+      await api.post("/task-filters", { name: name.trim(), filters: values });
+      setSavedFilters((await api.get("/task-filters")).data);
+    } catch (err) { setError(errorMessage(err)); }
+  }
 
   // Debounce the free-text search so we don't fire a request on every keystroke.
   useEffect(() => {
@@ -82,39 +110,24 @@ export default function Tasks() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [searchInput]);
 
-  async function handleCreate(e) {
-    e.preventDefault();
-    setError("");
-    setSaving(true);
-    try {
-      const payload = {
-        ...form,
-        category_id: form.category_id || null,
-        assigned_to: form.assigned_to || null,
-        deadline: form.deadline || null,
-      };
-      await createTask(payload);
-      setShowCreate(false);
-      setForm(EMPTY_TASK);
-      listTasks(filters).then(setTasks);
-    } catch (err) {
-      setError(err.response?.data?.detail || "Could not create task.");
-    } finally {
-      setSaving(false);
-    }
-  }
-
   return (
     <div>
       <PageHeader
         title="Tasks"
         subtitle="Search, filter, and track everything in flight."
         action={
-          <Button onClick={() => setShowCreate(true)}>
+          can("tasks.create") && <Button onClick={() => setShowCreate(true)}>
             <Plus size={16} /> New Task
           </Button>
         }
       />
+
+      <div className="mb-4 flex flex-wrap items-center gap-2">
+        <Button variant={view === "list" ? "primary" : "secondary"} onClick={() => setView("list")}>List</Button>
+        <Button variant={view === "board" ? "primary" : "secondary"} onClick={() => setView("board")}>Kanban</Button>
+        <Button variant="secondary" onClick={saveFilter}>Save filter</Button>
+        <select aria-label="Saved filters" className="rounded-lg border border-border bg-surface p-2 text-sm" value="" onChange={(e) => { const filter = savedFilters.find((f) => f.id === Number(e.target.value)); if (filter) { setSearchParams(filter.filters); setSearchInput(filter.filters.search || ""); } }}><option value="">Saved filters</option>{savedFilters.map((filter) => <option key={filter.id} value={filter.id}>{filter.name}</option>)}</select>
+      </div>
 
       <div className="mb-5 flex flex-wrap items-center gap-2">
         <div className="relative">
@@ -183,7 +196,14 @@ export default function Tasks() {
         </Select>
       </div>
 
-      {loading ? (
+      {error && <p role="alert" className="mb-4 text-priority-high">{error}</p>}
+      {view === "list" && selected.length > 0 && <div className="mb-4 flex flex-wrap items-center gap-3 rounded-lg border border-border bg-surface p-3"><span className="text-sm">{selected.length} selected</span>
+        <select aria-label="Bulk status" disabled={busy} value="" onChange={(e) => bulkChange("status", e.target.value)} className="rounded border bg-bg p-2"><option value="">Change status</option>{["todo", "in_progress", "done"].map((v) => <option key={v} value={v}>{v.replace("_", " ")}</option>)}</select>
+        <select aria-label="Bulk priority" disabled={busy} value="" onChange={(e) => bulkChange("priority", e.target.value)} className="rounded border bg-bg p-2"><option value="">Change priority</option>{["low", "medium", "high"].map((v) => <option key={v}>{v}</option>)}</select>
+        <select aria-label="Bulk assignee" disabled={busy} value="choose" onChange={(e) => bulkChange("assigned_to", e.target.value)} className="rounded border bg-bg p-2"><option value="choose" disabled>Assign to</option><option value="">Unassigned</option>{users.map((u) => <option key={u.id} value={u.id}>{u.name}</option>)}</select>
+        <select aria-label="Bulk category" disabled={busy} value="choose" onChange={(e) => bulkChange("category_id", e.target.value)} className="rounded border bg-bg p-2"><option value="choose" disabled>Change category</option><option value="">None</option>{categories.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}</select>
+      </div>}
+      {view === "board" ? <TaskBoard filters={filters} refreshKey={refreshKey} /> : loading ? (
         <p className="text-ink-muted">Loading tasks…</p>
       ) : tasks.length === 0 ? (
         <div className="rounded-xl border border-dashed border-border py-16 text-center">
@@ -194,10 +214,11 @@ export default function Tasks() {
         <div className="overflow-hidden rounded-xl border border-border bg-surface">
           <ul className="divide-y divide-border">
             {tasks.map((task) => (
-              <li key={task.id}>
+              <li key={task.id} className="flex items-center">
+                {can("tasks.edit") && <input aria-label={`Select ${task.title}`} type="checkbox" className="ml-4" checked={selected.includes(task.id)} onChange={(e) => setSelected(e.target.checked ? [...selected, task.id] : selected.filter((id) => id !== task.id))} />}
                 <Link
                   to={`/tasks/${task.id}`}
-                  className="flex items-center gap-3 px-4 py-3 transition hover:bg-surface-hover"
+                  className="flex min-w-0 flex-1 items-center gap-3 px-4 py-3 transition hover:bg-surface-hover"
                 >
                   <PriorityEdge priority={task.priority} />
                   <div className="min-w-0 flex-1">
@@ -224,88 +245,12 @@ export default function Tasks() {
         </div>
       )}
 
+      {view === "list" && <div className="mt-4 flex items-center gap-3"><Button variant="secondary" disabled={!offset} onClick={() => updateFilter("offset", String(Math.max(0, offset - 25)))}>Previous</Button><span className="text-sm text-ink-muted">{total ? offset + 1 : 0}–{Math.min(offset + 25, total)} of {total}</span><Button variant="secondary" disabled={offset + 25 >= total} onClick={() => updateFilter("offset", String(offset + 25))}>Next</Button></div>}
+
       {showCreate && (
-        <Modal title="New Task" onClose={() => setShowCreate(false)}>
-          <form onSubmit={handleCreate} className="space-y-4">
-            {error && <p className="text-sm text-priority-high">{error}</p>}
-            <Field label="Title">
-              <Input
-                autoFocus
-                required
-                value={form.title}
-                onChange={(e) => setForm({ ...form, title: e.target.value })}
-              />
-            </Field>
-            <Field label="Description">
-              <Textarea
-                value={form.description}
-                onChange={(e) => setForm({ ...form, description: e.target.value })}
-              />
-            </Field>
-            <div className="grid grid-cols-2 gap-3">
-              <Field label="Project">
-                <Select
-                  required
-                  value={form.project_id}
-                  onChange={(e) => setForm({ ...form, project_id: e.target.value })}
-                >
-                  <option value="" disabled>Select a project</option>
-                  {projects.map((p) => (
-                    <option key={p.id} value={p.id}>{p.name}</option>
-                  ))}
-                </Select>
-              </Field>
-              <Field label="Category">
-                <Select
-                  value={form.category_id}
-                  onChange={(e) => setForm({ ...form, category_id: e.target.value })}
-                >
-                  <option value="">None</option>
-                  {categories.map((c) => (
-                    <option key={c.id} value={c.id}>{c.name}</option>
-                  ))}
-                </Select>
-              </Field>
-            </div>
-            <div className="grid grid-cols-2 gap-3">
-              <Field label="Priority">
-                <Select
-                  value={form.priority}
-                  onChange={(e) => setForm({ ...form, priority: e.target.value })}
-                >
-                  <option value="low">Low</option>
-                  <option value="medium">Medium</option>
-                  <option value="high">High</option>
-                </Select>
-              </Field>
-              <Field label="Assign to">
-                <Select
-                  value={form.assigned_to}
-                  onChange={(e) => setForm({ ...form, assigned_to: e.target.value })}
-                >
-                  <option value="">Unassigned</option>
-                  {users.map((u) => (
-                    <option key={u.id} value={u.id}>{u.name}</option>
-                  ))}
-                </Select>
-              </Field>
-            </div>
-            <Field label="Deadline">
-              <Input
-                type="date"
-                value={form.deadline}
-                onChange={(e) => setForm({ ...form, deadline: e.target.value })}
-              />
-            </Field>
-            <div className="flex justify-end gap-2 pt-2">
-              <Button type="button" variant="secondary" onClick={() => setShowCreate(false)}>
-                Cancel
-              </Button>
-              <Button type="submit" disabled={saving}>
-                {saving ? "Creating…" : "Create Task"}
-              </Button>
-            </div>
-          </form>
+        <Modal title="New Tasks" width="max-w-3xl" onClose={() => setShowCreate(false)}>
+          <MultiTaskComposer projects={projects} categories={categories} users={users} templates={templates}
+            onCancel={() => setShowCreate(false)} onCreated={() => { setShowCreate(false); setRefreshKey((v) => v + 1); }} />
         </Modal>
       )}
     </div>

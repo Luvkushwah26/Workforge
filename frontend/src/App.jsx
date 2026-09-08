@@ -10,6 +10,9 @@ import TaskDetail from "./pages/TaskDetail";
 import Categories from "./pages/Categories";
 import Team from "./pages/Team";
 import Profile from "./pages/Profile";
+import Settings from "./pages/Settings";
+import Notifications from "./pages/Notifications";
+import Activity from "./pages/Activity";
 
 export default function App() {
   return (
@@ -24,6 +27,9 @@ export default function App() {
           <Route path="/tasks/:id" element={<TaskDetail />} />
           <Route path="/categories" element={<Categories />} />
           <Route path="/profile" element={<Profile />} />
+          <Route path="/settings" element={<Settings />} />
+          <Route path="/notifications" element={<Notifications />} />
+          <Route path="/activity" element={<Activity />} />
 
           <Route element={<AdminRoute />}>
             <Route path="/team" element={<Team />} />

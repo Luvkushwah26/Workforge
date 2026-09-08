@@ -80,12 +80,12 @@ export default function Dashboard() {
           ) : (
             <ul className="divide-y divide-border">
               {recent_activity.map((item) => (
-                <li key={item.id} className="px-5 py-3">
+                <li key={item.event_id || item.id} className="px-5 py-3">
                   <Link to={`/tasks/${item.id}`} className="text-sm text-ink hover:text-accent">
                     {item.title}
                   </Link>
                   <p className="text-xs text-ink-muted">
-                    updated to <span className="capitalize">{item.status.replace("_", " ")}</span> ·{" "}
+                    <span className="capitalize">{(item.action || item.status).replaceAll("_", " ").replaceAll(".", " ")}</span> ·{" "}
                     {formatDateTime(item.updated_at)}
                   </p>
                 </li>

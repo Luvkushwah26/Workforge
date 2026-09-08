@@ -1,0 +1,2 @@
+const paths = { task: "tasks", project: "projects", client: "clients", lead: "crm", support_ticket: "support", subscription: "subscriptions", invoice: "invoices", payment: "payments", employee: "employees", leave_request: "leave", document: "documents", knowledge_article: "knowledge", expense: "expenses", asset: "assets" };
+export function entityUrl(type, id) { return `/${paths[type] || "activity"}/${id}`; }

@@ -1,5 +1,15 @@
 import api from "./api";
 
+export async function bulkCreateTasks(tasks) {
+  return (await api.post("/tasks/bulk", { tasks })).data;
+}
+
+export async function pagedTasks(filters = {}) {
+  const params = Object.fromEntries(Object.entries(filters).filter(([, value]) => value !== "" && value != null));
+  const response = await api.get("/tasks/", { params });
+  return { items: response.data, total: Number(response.headers["x-total-count"] || response.data.length) };
+}
+
 // `filters` is a plain object like { project_id, status_filter, priority, search }.
 // Only defined values are sent, so callers don't need to worry about
 // stripping out empty strings themselves.

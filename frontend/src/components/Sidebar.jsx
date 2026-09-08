@@ -9,9 +9,12 @@ const NAV_ITEMS = [
   { to: "/tasks", label: "Tasks", icon: ListChecks },
   { to: "/categories", label: "Categories", icon: Tags },
   { to: "/team", label: "Team", icon: Users, adminOnly: true },
+  { to: "/activity", label: "Activity", icon: ListChecks, group: "INSIGHTS" },
+  { to: "/notifications", label: "Notifications", icon: ListChecks, group: "SYSTEM" },
+  { to: "/settings", label: "Settings", icon: Tags, group: "SYSTEM" },
 ];
 
-export default function Sidebar() {
+export default function Sidebar({ onNavigate }) {
   const { user, logout } = useAuth();
 
   return (
@@ -25,8 +28,10 @@ export default function Sidebar() {
         </span>
       </div>
 
-      <nav className="flex-1 space-y-1 px-3">
-        {NAV_ITEMS.filter((item) => !item.adminOnly || user?.role === "admin").map((item) => (
+      <nav className="flex-1 space-y-3 overflow-y-auto px-3" onClick={(event) => { if (event.target.closest("a")) onNavigate?.(); }}>
+        {["OVERVIEW", "WORK", "TEAM", "INSIGHTS", "SYSTEM"].map((group) => <details key={group} open className="space-y-1">
+          <summary className="cursor-pointer px-3 py-2 text-xs font-semibold tracking-wider text-ink-faint">{group}</summary>
+        {NAV_ITEMS.filter((item) => (!item.adminOnly || user?.role === "admin") && (item.group || (item.to === "/" ? "OVERVIEW" : item.to === "/team" ? "TEAM" : "WORK")) === group).map((item) => (
           <NavLink
             key={item.to}
             to={item.to}
@@ -42,7 +47,7 @@ export default function Sidebar() {
             <item.icon size={17} />
             {item.label}
           </NavLink>
-        ))}
+        ))}</details>)}
       </nav>
 
       <div className="border-t border-border p-3">

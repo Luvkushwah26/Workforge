@@ -19,6 +19,7 @@ import { useAuth } from "../hooks/useAuth";
 import Button from "../components/Button";
 import { Select, Textarea } from "../components/Fields";
 import Avatar from "../components/Avatar";
+import TaskExtensions from "../components/TaskExtensions";
 import { formatDateTime, formatFileSize, isOverdue } from "../utils/format";
 
 export default function TaskDetail() {
@@ -195,6 +196,7 @@ export default function TaskDetail() {
         </p>
       </div>
 
+      <TaskExtensions task={task} />
       <div className="mt-5 rounded-xl border border-border bg-surface p-6">
         <h2 className="mb-3 flex items-center gap-2 font-display text-sm font-semibold text-ink">
           <Paperclip size={15} /> Attachments
