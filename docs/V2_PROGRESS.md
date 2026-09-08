@@ -29,7 +29,7 @@ Seed inspection: 3 roles, 43 permissions, 6 categories, 4 task templates; zero d
 
 ## Implemented code (validation limits below)
 
-### M1 — migration/test foundation, awaiting PostgreSQL validation
+### M1 — migration/test foundation validated
 
 - Frozen V1 baseline `0001_v1`, independent of evolving app models; fresh-create path refuses implicit adoption.
 - `adopt_v1.py` validates existing tables/types/nullability/indexes/uniques/FKs/PKs/enum labels before optional stamp. V1 table count is six.
@@ -48,7 +48,7 @@ Seed inspection: 3 roles, 43 permissions, 6 categories, 4 task templates; zero d
 - Responsive sidebar with grouped navigation to implemented screens; dialog name/focus trap/Escape handling.
 - Pending: role editor, full settings, all legacy router permission migration/audits, unread badge outside notification page, notification link reauthorization after role changes. Desktop/mobile smoke passed for the implemented flows.
 
-### M3 — task V2 implementation awaiting integration validation
+### M3 — core task V2 validated; remaining polish tracked below
 
 - Independent multi-task composer: add/duplicate/remove rows, all task fields, count-aware submit, row errors and retained forms on failure.
 - Additive atomic `POST /tasks/bulk` and `PATCH /tasks/bulk`; foreign-key/active-assignee validation and task events/assignment notifications. Single-task creation/update routes share services.
@@ -91,7 +91,7 @@ Seed inspection: 3 roles, 43 permissions, 6 categories, 4 task templates; zero d
 - Running Vite and Uvicorn together with Edge/Playwright on a separate synthetic development schema: login, independent two-task creation, Kanban status, checklist completion, following, persisted theme/accent after reload, and mobile navigation passed; no page errors or mobile horizontal overflow. Fixed shared form labels so controls have stable accessible names and retain common styling.
 - Fixed PostgreSQL response serialization after commit for saved filters/templates/recurrence, and serialized dependency/completion changes. Regression tests included.
 - Local redacted evidence/scripts live outside Git under `../../../work/` (`v2-db-before.json`, `v2-db-after.json`, `v2-db-validated.json`, `v2-api-smoke.json`, `v2-browser-smoke.json`). They contain no copied record content or credentials.
-- Prior commits: `a0d6ace`, `22378ed`, `a472ea6`, `19c7b4a`. Validated gate commit: `44417cd`. M4 is the next coherent commit. Remote CI, release security audit and production deployment have not run.
+- Prior commits: `a0d6ace`, `22378ed`, `a472ea6`, `19c7b4a`. Validated gate commit: `44417cd`. M4 commit: `0b6e75c`. Remote CI, release security audit and production deployment have not run.
 
 ## Resume commands and next work
 
@@ -100,3 +100,7 @@ Seed inspection: 3 roles, 43 permissions, 6 categories, 4 task templates; zero d
 3. From backend run `.\.venv\Scripts\python.exe -m pytest -p no:cacheprovider`; from frontend run `npm test`, `npm run lint`, `npm run build`.
 4. The existing development public schema is already at `0004_customers_crm`; do **not** adopt/stamp V1 again. Future revisions use `alembic upgrade head` after review.
 5. Current milestone: M4 Clients/CRM validated. Next: **M5 Support/Documents**, then M6–M9. Remaining M2/M3 polish above is still required for release.
+
+## Active M5 work
+
+The interrupted run left support/document models and schemas uncommitted. These were inspected and retained. No M5 migration had been applied; development revision verified again before proceeding. M4 completion evidence above remains valid.
