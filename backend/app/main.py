@@ -2,7 +2,6 @@ from contextlib import asynccontextmanager
 
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.staticfiles import StaticFiles
 
 from app import models  # noqa: F401  (registers all tables on Base.metadata)
 from app.config import settings
@@ -12,6 +11,7 @@ from app.routers import attachments, auth, categories, comments, dashboard, proj
 from app.routers import platform
 from app.routers import task_v2
 from app.routers import customers, crm
+from app.routers import support, documents, integrations
 
 
 @asynccontextmanager
@@ -50,8 +50,11 @@ app.include_router(dashboard.router)
 app.include_router(platform.router)
 app.include_router(customers.router)
 app.include_router(crm.router)
+app.include_router(support.router)
+app.include_router(documents.router)
+app.include_router(integrations.router)
 
-app.mount("/uploads", StaticFiles(directory=settings.upload_dir), name="uploads")
+# Legacy /uploads paths are served by a permission-checked compatibility route.
 
 
 @app.get("/")

@@ -11,6 +11,8 @@ const NAV_ITEMS = [
   { to: "/team", label: "Team", icon: Users, adminOnly: true },
   { to: "/crm", label: "CRM", icon: FolderKanban, group: "CUSTOMERS", permission: "crm.view" },
   { to: "/clients", label: "Clients", icon: Users, group: "CUSTOMERS", permission: "clients.view" },
+  { to: "/support", label: "Support", icon: ListChecks, group: "CUSTOMERS", permission: "support.view" },
+  { to: "/documents", label: "Documents", icon: FolderKanban, group: "RESOURCES", permission: "documents.view" },
   { to: "/activity", label: "Activity", icon: ListChecks, group: "INSIGHTS" },
   { to: "/notifications", label: "Notifications", icon: ListChecks, group: "SYSTEM" },
   { to: "/settings", label: "Settings", icon: Tags, group: "SYSTEM" },
@@ -31,7 +33,7 @@ export default function Sidebar({ onNavigate }) {
       </div>
 
       <nav className="flex-1 space-y-3 overflow-y-auto px-3" onClick={(event) => { if (event.target.closest("a")) onNavigate?.(); }}>
-        {["OVERVIEW", "WORK", "CUSTOMERS", "TEAM", "INSIGHTS", "SYSTEM"].filter((group) => NAV_ITEMS.some((item) => (!item.adminOnly || user?.role === "admin") && (!item.permission || can(item.permission)) && (item.group || (item.to === "/" ? "OVERVIEW" : item.to === "/team" ? "TEAM" : "WORK")) === group)).map((group) => <details key={group} open className="space-y-1">
+        {["OVERVIEW", "WORK", "CUSTOMERS", "TEAM", "RESOURCES", "INSIGHTS", "SYSTEM"].filter((group) => NAV_ITEMS.some((item) => (!item.adminOnly || user?.role === "admin") && (!item.permission || can(item.permission)) && (item.group || (item.to === "/" ? "OVERVIEW" : item.to === "/team" ? "TEAM" : "WORK")) === group)).map((group) => <details key={group} open className="space-y-1">
           <summary className="cursor-pointer px-3 py-2 text-xs font-semibold tracking-wider text-ink-faint">{group}</summary>
         {NAV_ITEMS.filter((item) => (!item.adminOnly || user?.role === "admin") && (!item.permission || can(item.permission)) && (item.group || (item.to === "/" ? "OVERVIEW" : item.to === "/team" ? "TEAM" : "WORK")) === group).map((item) => (
           <NavLink

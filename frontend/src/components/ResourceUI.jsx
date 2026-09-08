@@ -30,7 +30,7 @@ export function SearchSelect({ label, endpoint, value, onChange, required, disab
   const resource = useResource(endpoint, { search, offset, limit: 25 });
   const options = resource.data?.items || [];
   return <div className="space-y-2"><Input aria-label={`Search ${label}`} placeholder={`Search ${label.toLowerCase()}…`} disabled={disabled} value={search} onChange={(e) => { setSearch(e.target.value); setOffset(0); }} />
-    <Field label={label}><Select required={required} disabled={disabled} value={value ?? ""} onChange={(e) => onChange(e.target.value)}><option value="">Select {label.toLowerCase()}</option>{value && !options.some((o) => String(o.id) === String(value)) && <option value={value}>Selected #{value}</option>}{options.map((o) => <option key={o.id} value={o.id}>{o.code ? `${o.code} · ` : ""}{o.name || o.title}</option>)}</Select></Field>
+    <Field label={label}><Select required={required} disabled={disabled} value={value ?? ""} onChange={(e) => onChange(e.target.value)}><option value="">Select {label.toLowerCase()}</option>{value && !options.some((o) => String(o.id) === String(value)) && <option value={value}>Selected #{value}</option>}{options.map((o) => <option key={o.id} value={o.id}>{o.code ? `${o.code} · ` : ""}{o.name || o.title || o.subject || `Record #${o.id}`}</option>)}</Select></Field>
     {resource.loading && <p className="text-xs text-ink-muted">Loading options…</p>}{resource.error && <p role="alert" className="text-xs text-priority-high">{resource.error}</p>}
     {(resource.data?.total > 25 || offset > 0) && <div className="flex gap-3 text-xs"><button type="button" disabled={offset === 0} onClick={() => setOffset(Math.max(0, offset - 25))}>Previous options</button><button type="button" disabled={offset + 25 >= resource.data.total} onClick={() => setOffset(offset + 25)}>More options</button></div>}
   </div>;
@@ -40,19 +40,23 @@ export function RecordForm({ title, fields, initial = {}, endpoint, method = "po
   const [values, setValues] = useState(() => Object.fromEntries(fields.map((f) => {
     let value = initial[f.key] ?? f.default ?? (f.type === "checkbox" ? false : "");
     if (f.type === "datetime-local" && value) { const date = new Date(value); value = new Date(date.getTime() - date.getTimezoneOffset() * 60000).toISOString().slice(0, 16); }
+    if (f.type === "tags" && Array.isArray(value)) value = value.join(", ");
+    if (f.type === "metadata" && value && typeof value === "object") value = JSON.stringify(value, null, 2);
     return [f.key, value];
   })));
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   async function save(event) {
     event.preventDefault(); setBusy(true); setError("");
-    const payload = { ...extra };
-    for (const field of fields) {
+    try {
+      const payload = { ...extra };
+      for (const field of fields) {
       const value = values[field.key];
-      payload[field.key] = value === "" ? null : field.type === "reference" || field.type === "number" ? Number(value) : field.type === "datetime-local" ? new Date(value).toISOString() : value;
+      payload[field.key] = field.type === "tags" ? value.split(",").map((v) => v.trim()).filter(Boolean) : field.type === "metadata" ? JSON.parse(value || "{}") : value === "" ? null : field.type === "reference" || field.type === "number" ? Number(value) : field.type === "datetime-local" ? new Date(value).toISOString() : value;
+      }
+      const result = await api[method](endpoint, payload); onSaved(result.data);
     }
-    try { const result = await api[method](endpoint, payload); onSaved(result.data); }
-    catch (e) { setError(errorMessage(e)); }
+    catch (e) { setError(e instanceof SyntaxError ? "Metadata must be a valid JSON object." : errorMessage(e)); }
     finally { setBusy(false); }
   }
   return <Modal title={title} onClose={() => { if (!busy) onClose(); }} width="max-w-3xl"><form onSubmit={save} className="space-y-5">{error && <p role="alert" className="text-priority-high">{error}</p>}<fieldset disabled={busy} className="grid gap-4 sm:grid-cols-2">{fields.map((field) => {
@@ -60,7 +64,7 @@ export function RecordForm({ title, fields, initial = {}, endpoint, method = "po
     if (field.type === "reference") return <SearchSelect key={field.key} label={field.label} endpoint={field.endpoint} required={field.required} value={values[field.key]} onChange={change} disabled={busy} />;
     if (field.type === "checkbox") return <label key={field.key} className="flex items-center gap-2 text-sm"><input type="checkbox" checked={values[field.key]} onChange={(e) => change(e.target.checked)} />{field.label}</label>;
     const props = { value: values[field.key], onChange: (e) => change(e.target.value), required: field.required, maxLength: field.maxLength || 200, min: field.min, step: field.step };
-    return <div key={field.key} className={field.type === "textarea" ? "sm:col-span-2" : ""}><Field label={field.label}>{field.options ? <Select {...props}>{field.options.map((v) => <option key={v} value={v}>{humanize(v)}</option>)}</Select> : field.type === "textarea" ? <Textarea {...props} maxLength={field.maxLength || 20000} /> : <Input {...props} type={field.type === "money" ? "number" : field.type || "text"} step={field.type === "money" ? "0.01" : field.step} />}</Field></div>;
+    return <div key={field.key} className={["textarea", "metadata"].includes(field.type) ? "sm:col-span-2" : ""}><Field label={field.label}>{field.options ? <Select {...props}>{field.options.map((v) => <option key={v} value={v}>{humanize(v)}</option>)}</Select> : ["textarea", "metadata"].includes(field.type) ? <Textarea {...props} maxLength={field.maxLength || 20000} /> : <Input {...props} type={field.type === "money" ? "number" : field.type === "tags" ? "text" : field.type || "text"} step={field.type === "money" ? "0.01" : field.step} />}</Field></div>;
   })}</fieldset><div className="flex justify-end gap-3"><Button type="button" variant="secondary" disabled={busy} onClick={onClose}>Cancel</Button><Button disabled={busy}>{busy ? "Saving…" : "Save"}</Button></div></form></Modal>;
 }
 

@@ -81,7 +81,9 @@ def client(db, migrated_engine, tmp_path, monkeypatch):
     from app.main import app
     import app.main as main_module
     from app.routers import attachments
+    from app.services import storage
     monkeypatch.setattr(attachments, "UPLOAD_DIR", tmp_path)
+    monkeypatch.setattr(storage, "UPLOAD_DIR", tmp_path)
     monkeypatch.setattr(main_module, "engine", migrated_engine)
     def test_db():
         try:

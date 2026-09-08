@@ -70,12 +70,24 @@ Seed inspection: 3 roles, 43 permissions, 6 categories, 4 task templates; zero d
 - Real backend/frontend browser smoke: client/contact/installation/note creation, lead, opportunity, follow-up completion, pipeline stage change, lead conversion, archive/restore and mobile client navigation passed with no page errors. Evidence: `../../../work/v2-m4-browser-smoke.json`.
 - Development public upgrade `0003 -> 0004` repeated in-memory comparisons of frozen V1 columns: all values and counts unchanged (3 users, 1 project, 6 categories, 12 tasks, 0 comments, 0 attachments). Evidence: `../../../work/v2-m4-db-preservation.json`.
 
+### M5 — Support and documents implemented and validated
+
+- Frozen additive `0005_support_documents`: ticket categories/SLA, sequence-generated ticket numbers, client-linked tickets, messages, protected per-client integration credentials, generic documents/categories. Legacy attachment metadata is backfilled without moving, renaming or deleting files/rows.
+- Support All/My/Unassigned/Open/Waiting/Resolved/Closed queues, bounded search/filter/pagination, assignment/reassignment, validated statuses, public replies and private staff notes, SLA/resolution/first-response timestamps, activity and deduplicated notifications. Default roles preserve staff access; assignment and closing require their specific permissions.
+- ClassGuru endpoints use high-entropy per-client bearer keys stored only as hashes, one-time issuance, rotation/revocation/expiry, disabled/archived client rejection, durable per-key limits, client-scoped access and retry idempotency across key rotation. Internal notes and private files are excluded from explicit external response schemas.
+- One shared storage service handles task/client/project/company/support uploads, signature/type/size validation, safe random filenames, authenticated download and removal. Generic metadata includes tags, categories and notes. Client profiles include Support/Documents/Integrations. Task and project deletion retain recoverable file inventory.
+- Legacy task attachment API remains available. `/uploads/<filename>` is now an authenticated compatibility route; anonymous links require an explicit consumer transition. See `docs/ATTACHMENT_TRANSITION.md`. Files are retained after routine removal; no automated purge is configured.
+- ClassGuru contract and PHP 8 example: `docs/CLASSGURU_SUPPORT_INTEGRATION.md`, `examples/classguru_support.php`. PHP runtime is unavailable locally, so the sample was reviewed but not executed/linted with PHP; actual API authentication/idempotency/isolation paths passed PostgreSQL-backed tests.
+- Development public `0004 -> 0005` upgrade passed on PostgreSQL 18.6. All original V1 counts and values preserved: 3 users, 1 project, 6 categories, 12 tasks, 0 comments, 0 attachments. Synthetic migration tests additionally retain a real legacy attachment file and verify both download routes. Evidence: `../../../work/v2-m5-db-preservation.json`.
+- Final full backend suite: **34 passed, 0 skipped**, 583.32 seconds. Additional M5 subset: **7 passed**, 233.24 seconds. Includes fresh/head, populated V1 adoption, M4-to-head legacy attachment migration, seed/drift/startup checks, role denials, private-note isolation, key lifecycle, retry conflicts, cross-client file denial and retained file inventory. `alembic current`: `0005_support_documents`; `alembic check`: no new upgrade operations.
+- Frontend: **9 passed**, lint clean, production build passed. Edge/Playwright with local Vite/Uvicorn passed ticket creation, reply/private note, status workflow, document upload/download/metadata/removal, client documents and activity on desktop/mobile; no page errors or horizontal overflow. Evidence: `../../../work/v2-m5-browser-smoke.json`.
+
 ## Remaining full scope
 
 | Milestone | Exact pending work |
 | --- | --- |
 | M4 Clients/CRM | Implemented above. Integrate future module profile tabs in M5/M6; cross-module aggregate reporting/calendar in M8. |
-| M5 Support/documents | Tickets/queues/messages/internal notes/SLA/assignment, safe per-client integration authentication/idempotency, PHP sample and CLASSGURU_SUPPORT_INTEGRATION.md; reusable document storage and legacy attachment migration/access checks; tests. Existing public uploads mount remains V1 behavior and must be addressed. |
+| M5 Support/documents | Implemented and validated above. Extend document entity registry as M6/M7 resources are added. PHP runtime validation and deployment-side Apache upload access checks remain release/operator checks. |
 | M6 Subscription/finance | Plans/subscriptions/history/renewals, expiry reminders; decimal invoices/items/payments/balances/status/print; expenses/categories/receipts; API/UI/tests. |
 | M7 Team/resources | Optional employee profiles, attendance/check-in/out/corrections/approvals/month summaries, configurable leave types/workflow; knowledge articles/linking, asset register; API/UI/tests. |
 | M8 Shared operations | Permission-filtered bounded calendar/search; SQL aggregate reports and safe CSV; complete business dashboard; general/company/module/integration/security settings; durable due-event jobs for support/CRM/subscription/invoice/leave notifications; tests. |
@@ -98,9 +110,9 @@ Seed inspection: 3 roles, 43 permissions, 6 categories, 4 task templates; zero d
 1. Read AGENTS.md and this file; inspect `git status --short --branch` and `git log -10 --oneline` before touching unfinished work.
 2. Keep the authorized test URL in process environment or local untracked configuration only. Set `WORKFORGE_TEST_AUTHORIZED_TARGET` to the exact disposable `hostname/database` for a remote database. Do not load production configuration.
 3. From backend run `.\.venv\Scripts\python.exe -m pytest -p no:cacheprovider`; from frontend run `npm test`, `npm run lint`, `npm run build`.
-4. The existing development public schema is already at `0004_customers_crm`; do **not** adopt/stamp V1 again. Future revisions use `alembic upgrade head` after review.
-5. Current milestone: M4 Clients/CRM validated. Next: **M5 Support/Documents**, then M6–M9. Remaining M2/M3 polish above is still required for release.
+4. The existing development public schema is already at `0005_support_documents`; do **not** adopt/stamp V1 again. Future revisions use `alembic upgrade head` after review.
+5. Current milestone: M5 Support/Documents validated. Next: **M6 Subscriptions/Finance**, then M7–M9. Remaining M2/M3 polish above is still required for release.
 
-## Active M5 work
+## Active work
 
-The interrupted run left support/document models and schemas uncommitted. These were inspected and retained. No M5 migration had been applied; development revision verified again before proceeding. M4 completion evidence above remains valid.
+M4's interrupted checkpoint was inspected, retained and committed as `0b6e75c`; the progress checkpoint is `95982d6`. M5 validation above is complete. M6 models/services/schemas/router/tests were prepared outside the repository while the final M5 suite ran; they are not yet a validated milestone. Continue subscriptions and finance automatically, preserving M5's frozen migration.

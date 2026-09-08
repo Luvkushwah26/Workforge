@@ -8,6 +8,7 @@ from app.auth.dependencies import get_current_user
 from app.auth.permissions import require_permission
 from app.services.tasks import create_many, update_one, check_edit
 from app.services.events import activity
+from app.services.documents import retain_deleted_task_documents
 from app.database import get_db
 from app.models.project import Project
 from app.models.task import Task, TaskPriority, TaskStatus
@@ -125,5 +126,6 @@ def delete_task(
 
     check_edit(db, current_user, task, "delete")
     activity(db, current_user, "task", task.id, "deleted", title=task.title)
+    retain_deleted_task_documents(db, task.id)
     db.delete(task)
     db.commit()

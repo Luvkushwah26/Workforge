@@ -1,6 +1,6 @@
 from typing import List
 
-from fastapi import APIRouter, Depends, HTTPException, status
+from fastapi import APIRouter, Depends, HTTPException, Query, Response, status
 from sqlalchemy.orm import Session
 
 from app.auth.dependencies import get_current_user, require_roles
@@ -8,13 +8,19 @@ from app.database import get_db
 from app.models.project import Project
 from app.models.user import User, UserRole
 from app.schemas.project import ProjectCreate, ProjectOut, ProjectUpdate
+from app.services.documents import retain_deleted_project_documents
 
 router = APIRouter(prefix="/projects", tags=["projects"])
 
 
 @router.get("/", response_model=List[ProjectOut])
-def list_projects(db: Session = Depends(get_db), current_user: User = Depends(get_current_user)):
-    return db.query(Project).order_by(Project.name).all()
+def list_projects(response: Response, search: str = Query("", max_length=200), offset: int = Query(0, ge=0), limit: int | None = Query(None, ge=1, le=100), db: Session = Depends(get_db), current_user: User = Depends(get_current_user)):
+    query = db.query(Project).filter(Project.name.ilike(f"%{search}%"))
+    response.headers["X-Total-Count"] = str(query.count())
+    query = query.order_by(Project.name, Project.id).offset(offset)
+    if limit is not None:
+        query = query.limit(limit)
+    return query.all()
 
 
 @router.post("/", response_model=ProjectOut, status_code=status.HTTP_201_CREATED)
@@ -70,5 +76,6 @@ def delete_project(
     project = db.query(Project).filter(Project.id == project_id).first()
     if not project:
         raise HTTPException(status_code=404, detail="Project not found")
+    retain_deleted_project_documents(db, project_id)
     db.delete(project)
     db.commit()

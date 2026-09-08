@@ -6,6 +6,8 @@ import { useResource } from "../hooks/useResource";
 import { clientFields, contactFields, installationFields } from "../utils/customerFields";
 import Button from "../components/Button";
 import PageHeader from "../components/PageHeader";
+import DocumentsPanel from "../components/DocumentsPanel";
+import ClientIntegration from "../components/ClientIntegration";
 import { ConfirmAction, DataTable, EntityActivity, Pagination, RecordForm, ResourceState } from "../components/ResourceUI";
 
 function ClientSection({ clientId, kind, editable }) {
@@ -31,6 +33,12 @@ function ClientTasks({ clientId }) {
   return <><div className="mb-4 flex justify-between"><h2 className="font-semibold">Tasks</h2><Link className="text-accent" to={`/tasks?client_id=${clientId}`}>Manage client tasks</Link></div><ResourceState resource={resource} empty="No tasks linked to this client."><DataTable rows={resource.data?.items || []} columns={[{ key: "title", label: "Task", render: (r) => <Link className="text-accent" to={`/tasks/${r.id}`}>{r.title}</Link> }, { key: "status", label: "Status", render: (r) => humanize(r.status) }, { key: "deadline", label: "Deadline", render: (r) => localDate(r.deadline) }]} /></ResourceState><Pagination total={resource.data?.total} offset={offset} setOffset={setOffset} /></>;
 }
 
+function ClientSupport({ clientId }) {
+  const [offset, setOffset] = useState(0);
+  const resource = useResource("/support/tickets", { client_id: clientId, offset, limit: 25 });
+  return <><div className="mb-4 flex justify-between"><h2 className="font-semibold">Support</h2><Link className="text-accent" to={`/support?client_id=${clientId}`}>Manage client tickets</Link></div><ResourceState resource={resource} empty="No support tickets for this client."><DataTable rows={resource.data?.items || []} columns={[{ key: "number", label: "Ticket", render: (r) => <Link className="text-accent" to={`/support/${r.id}`}>{r.number} · {r.subject}</Link> }, { key: "status", label: "Status", render: (r) => humanize(r.status) }, { key: "priority", label: "Priority", render: (r) => humanize(r.priority) }]} /></ResourceState><Pagination total={resource.data?.total} offset={offset} setOffset={setOffset} /></>;
+}
+
 export default function ClientDetail() {
   const { id } = useParams();
   const { can } = useAuth();
@@ -43,10 +51,11 @@ export default function ClientDetail() {
   const editable = row?.status !== "archived" && can("clients.edit");
   return <div><Link className="mb-4 inline-block text-sm text-accent" to="/clients">Clients / Profile</Link><ResourceState resource={resource}>{row && <>
     <PageHeader title={row.name} subtitle={`${row.code} · ${humanize(row.status)}`} action={<div className="flex flex-wrap gap-2">{editable && <Button onClick={() => setEditing(true)}>Edit Client</Button>}{can("clients.delete") && <Button variant="secondary" onClick={() => setArchive(true)}>{row.status === "archived" ? "Restore" : "Archive"}</Button>}</div>} />
-    <nav aria-label="Client sections" className="mb-6 flex gap-2 overflow-x-auto border-b border-border pb-3">{["overview", "contacts", "installations", ...(can("tasks.view") ? ["tasks"] : []), "notes", "activity"].map((value) => <Button key={value} variant={tab === value ? "primary" : "ghost"} onClick={() => setTab(value)} aria-current={tab === value ? "page" : undefined}>{value === "installations" ? "Products" : humanize(value)}</Button>)}</nav>
+    <nav aria-label="Client sections" className="mb-6 flex gap-2 overflow-x-auto border-b border-border pb-3">{["overview", "contacts", "installations", ...(can("tasks.view") ? ["tasks"] : []), ...(can("support.view") ? ["support"] : []), "documents", "notes", "activity", ...(can("settings.manage") ? ["integrations"] : [])].map((value) => <Button key={value} variant={tab === value ? "primary" : "ghost"} onClick={() => setTab(value)} aria-current={tab === value ? "page" : undefined}>{value === "installations" ? "Products" : humanize(value)}</Button>)}</nav>
     {tab === "overview" && <dl className="grid gap-5 rounded-xl border border-border bg-surface p-6 sm:grid-cols-2">{clientFields.map((field) => <div key={field.key} className={field.type === "textarea" ? "sm:col-span-2" : ""}><dt className="text-xs font-medium uppercase text-ink-muted">{field.label}</dt><dd className="mt-1 break-words whitespace-pre-wrap text-sm">{field.type === "url" && row[field.key] ? <a className="text-accent" href={row[field.key]} target="_blank" rel="noreferrer">{row[field.key]}</a> : row[field.key] || "—"}</dd></div>)}</dl>}
     {["contacts", "installations", "notes"].includes(tab) && <ClientSection key={tab} clientId={id} kind={tab} editable={editable} />}
     {tab === "tasks" && <ClientTasks clientId={id} />}{tab === "activity" && <EntityActivity type="client" id={Number(id)} />}
+    {tab === "documents" && <DocumentsPanel entityType="client" entityId={Number(id)} />}{tab === "support" && <ClientSupport clientId={id} />}{tab === "integrations" && <ClientIntegration client={row} />}
     {editing && <RecordForm title="Edit Client" fields={clientFields} initial={row} endpoint={`/clients/${id}`} method="put" onClose={() => setEditing(false)} onSaved={() => { setEditing(false); resource.reload(); }} />}
     {archive && <ConfirmAction title={row.status === "archived" ? "Restore client" : "Archive client"} message={row.status === "archived" ? "Restore this client to active status?" : "Archive this client? Existing contacts, tasks and account history remain available."} endpoint={`/clients/${id}/${row.status === "archived" ? "restore" : "archive"}`} onClose={() => setArchive(false)} onSaved={() => { setArchive(false); resource.reload(); }} />}
   </>}</ResourceState></div>;

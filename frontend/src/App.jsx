@@ -17,6 +17,10 @@ import Clients from "./pages/Clients";
 import ClientDetail from "./pages/ClientDetail";
 import CRM from "./pages/CRM";
 import CRMDetail from "./pages/CRMDetail";
+import Support from "./pages/Support";
+import SupportDetail from "./pages/SupportDetail";
+import Documents from "./pages/Documents";
+import DocumentDetail from "./pages/DocumentDetail";
 
 export default function App() {
   return (
@@ -37,6 +41,10 @@ export default function App() {
           <Route path="/clients" element={<Clients />} />
           <Route path="/clients/:id" element={<ClientDetail />} />
           <Route path="/crm" element={<CRM />} />
+          <Route path="/support" element={<Support />} />
+          <Route path="/support/:id" element={<SupportDetail />} />
+          <Route path="/documents" element={<Documents />} />
+          <Route path="/documents/:id" element={<DocumentDetail />} />
           <Route path="/crm/leads/:id" element={<CRMDetail key="lead" kind="leads" />} />
           <Route path="/crm/opportunities/:id" element={<CRMDetail key="opportunity" kind="opportunities" />} />
 
