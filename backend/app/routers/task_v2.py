@@ -6,7 +6,7 @@ from sqlalchemy.orm import Session, selectinload
 
 from app.auth.permissions import require_permission
 from app.database import get_db
-from app.models.task import Task
+from app.models.task import Task, TaskStatus
 from app.models.task_v2 import ChecklistItem, SavedTaskFilter, Tag, TaskDependency, TaskRecurrence, TaskTag, TaskTemplate, TaskWatcher
 from app.models.user import User
 from app.schemas.task import TaskOut
@@ -33,6 +33,8 @@ def bulk_tasks(payload: BulkTasks, db: Session = Depends(get_db), user: User = D
 
 @router.patch("/tasks/bulk", response_model=list[TaskOut])
 def bulk_action(payload: BulkAction, db: Session = Depends(get_db), user: User = Depends(require_permission("tasks.edit"))):
+    if "status" in payload.model_fields_set:
+        db.execute(text("SELECT pg_advisory_xact_lock(82002001)"))
     ids = sorted(set(payload.ids))
     tasks = db.scalars(select(Task).where(Task.id.in_(ids)).order_by(Task.id).with_for_update()).all()
     if len(tasks) != len(ids):
@@ -62,6 +64,7 @@ def save_filter(payload: FilterInput, db: Session = Depends(get_db), user: User 
         db.add(row)
     row.filters = payload.filters
     db.commit()
+    db.refresh(row)
     return row
 
 
@@ -86,6 +89,7 @@ def save_template(payload: TemplateInput, db: Session = Depends(get_db), user: U
     row = TaskTemplate(name=payload.name, tasks=jsonable_encoder(payload.tasks), created_by=user.id)
     db.add(row)
     db.commit()
+    db.refresh(row)
     return row
 
 
@@ -116,11 +120,14 @@ def checklist(task_id: int, payload: ChecklistUpdate, db: Session = Depends(get_
 
 @router.post("/tasks/{task_id}/dependencies", status_code=201)
 def dependency(task_id: int, payload: DependencyInput, db: Session = Depends(get_db), user: User = Depends(require_permission("tasks.edit"))):
-    check_edit(db, user, task_or_404(db, task_id))
-    task_or_404(db, payload.depends_on_id)
     db.execute(text("SELECT pg_advisory_xact_lock(82002001)"))
+    task = task_or_404(db, task_id)
+    blocker = task_or_404(db, payload.depends_on_id)
+    check_edit(db, user, task)
     if task_id == payload.depends_on_id:
         raise HTTPException(422, "A task cannot depend on itself")
+    if task.status == TaskStatus.done and blocker.status != TaskStatus.done:
+        raise HTTPException(409, "A completed task cannot depend on an unfinished task")
     graph = select(TaskDependency.depends_on_id.label("id")).where(TaskDependency.task_id == payload.depends_on_id).cte(recursive=True)
     graph = graph.union(select(TaskDependency.depends_on_id).join(graph, TaskDependency.task_id == graph.c.id))
     if db.scalar(select(graph.c.id).where(graph.c.id == task_id).limit(1)):
@@ -179,4 +186,5 @@ def recurrence(task_id: int, payload: RecurrenceInput, db: Session = Depends(get
     row.anchor_day = payload.next_at.day
     activity(db, user, "task", task_id, "recurrence.updated", **payload.model_dump())
     db.commit()
+    db.refresh(row)
     return row

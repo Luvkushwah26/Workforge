@@ -24,6 +24,6 @@ Create revisions with `alembic revision --autogenerate -m "Describe change"` aga
 
 ## Test database
 
-Set `WORKFORGE_TEST_DATABASE_URL` to an explicitly disposable PostgreSQL database whose name starts with `workforge_test`. Tests refuse Neon hosts and do not read application `.env`. The fixture creates a unique test schema and drops only that schema on teardown. Run `python -m pytest` from `backend/`.
+Set `WORKFORGE_TEST_DATABASE_URL` to an explicitly disposable PostgreSQL database. Loopback databases named `workforge_test*` are accepted. For an authorized remote development branch, also set `WORKFORGE_TEST_AUTHORIZED_TARGET` to its exact `hostname/database` (no password). This is a deliberate safety acknowledgement, never authorization to use production. Tests override application database settings before imports. The fixture creates a unique test schema and drops only that schema on teardown. It sets `SET LOCAL search_path` at every transaction boundary to support transaction poolers without touching the public schema. Run `python -m pytest` from `backend/`.
 
 Migration workflow follows [Alembic's programmatic connection guidance](https://alembic.sqlalchemy.org/en/latest/cookbook.html#sharing-a-connection-across-one-or-more-programmatic-migration-commands).

@@ -1,9 +1,10 @@
 import os
 import uuid
+from contextlib import contextmanager
 from pathlib import Path
 
 import pytest
-from sqlalchemy import create_engine, text
+from sqlalchemy import create_engine, event, text
 from sqlalchemy.engine import make_url
 from sqlalchemy.orm import sessionmaker
 
@@ -17,18 +18,29 @@ from app.database import get_db
 from app.utils.migrations import alembic_config
 
 
-@pytest.fixture
-def db_engine(tmp_path):
+@contextmanager
+def isolated_engine():
     if not TEST_URL:
         pytest.skip("WORKFORGE_TEST_DATABASE_URL not configured; PostgreSQL validation is pending")
     url = make_url(TEST_URL)
-    if not url.drivername.startswith("postgresql") or not (url.database or "").startswith("workforge_test") or "neon.tech" in (url.host or ""):
-        pytest.fail("Refusing non-disposable database. Use PostgreSQL database name workforge_test*; never Neon.")
+    target = f"{url.host}/{url.database}"
+    explicitly_authorized = os.environ.get("WORKFORGE_TEST_AUTHORIZED_TARGET") == target
+    local_test = url.host in {"localhost", "127.0.0.1", "::1"} and (url.database or "").startswith("workforge_test")
+    if not url.drivername.startswith("postgresql") or not (explicitly_authorized or local_test):
+        pytest.fail("Refusing database: use a local workforge_test* database or explicitly authorize the exact development host/database via WORKFORGE_TEST_AUTHORIZED_TARGET.")
     schema = "wf_test_" + uuid.uuid4().hex
-    admin_engine = create_engine(TEST_URL)
+    admin_engine = create_engine(TEST_URL, pool_pre_ping=True, hide_parameters=True)
     with admin_engine.begin() as connection:
         connection.execute(text(f'CREATE SCHEMA "{schema}"'))
-    engine = create_engine(TEST_URL, connect_args={"options": f"-csearch_path={schema}"})
+    engine = create_engine(TEST_URL, pool_pre_ping=True, hide_parameters=True)
+    # Transaction poolers reject search_path startup options and may change the
+    # physical connection between transactions. Set it locally on every BEGIN.
+    @event.listens_for(engine, "begin")
+    def set_schema(connection):
+        connection.exec_driver_sql(f'SET LOCAL search_path TO "{schema}"')
+    with engine.connect():
+        pass
+    engine.dialect.default_schema_name = schema
     try:
         yield engine
     finally:
@@ -39,28 +51,38 @@ def db_engine(tmp_path):
 
 
 @pytest.fixture
-def migrated_engine(db_engine):
-    with db_engine.begin() as connection:
-        config = alembic_config()
-        config.attributes["connection"] = connection
-        command.upgrade(config, "head")
-    return db_engine
+def db_engine():
+    with isolated_engine() as engine:
+        yield engine
+
+
+@pytest.fixture(scope="session")
+def migrated_engine():
+    with isolated_engine() as engine:
+        with engine.begin() as connection:
+            config = alembic_config()
+            config.attributes["connection"] = connection
+            command.upgrade(config, "head")
+        yield engine
 
 
 @pytest.fixture
 def db(migrated_engine):
-    with sessionmaker(bind=migrated_engine)() as session:
-        yield session
+    with migrated_engine.connect() as connection:
+        transaction = connection.begin()
+        with sessionmaker(bind=connection, join_transaction_mode="create_savepoint")() as session:
+            yield session
+        transaction.rollback()
 
 
 @pytest.fixture
-def client(db, tmp_path, monkeypatch):
+def client(db, migrated_engine, tmp_path, monkeypatch):
     from fastapi.testclient import TestClient
     from app.main import app
     import app.main as main_module
     from app.routers import attachments
     monkeypatch.setattr(attachments, "UPLOAD_DIR", tmp_path)
-    monkeypatch.setattr(main_module, "engine", db.get_bind())
+    monkeypatch.setattr(main_module, "engine", migrated_engine)
     def test_db():
         try:
             yield db

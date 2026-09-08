@@ -1,5 +1,5 @@
 from fastapi import HTTPException
-from sqlalchemy import select
+from sqlalchemy import select, text
 
 from app.auth.permissions import effective_permissions, ensure_permission
 from app.models.category import Category
@@ -58,6 +58,9 @@ def create_many(db, user, rows):
 
 
 def update_one(db, user, task, changes):
+    if "status" in changes:
+        db.execute(text("SELECT pg_advisory_xact_lock(82002001)"))
+        db.refresh(task)
     check_edit(db, user, task)
     validate_references(db, [changes])
     changed = {key: value for key, value in changes.items() if getattr(task, key) != value}
