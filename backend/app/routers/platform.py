@@ -1,0 +1,126 @@
+from fastapi import APIRouter, Depends, HTTPException, Query
+from sqlalchemy import func, select
+from sqlalchemy.orm import Session
+
+from app.auth.dependencies import get_current_user
+from app.auth.permissions import ENTITY_PERMISSIONS, effective_permissions, require_permission
+from app.database import get_db
+from app.models.platform import ActivityLog, AuditLog, Notification, Permission, Role, RolePermission, UserPreference, UserRoleAssignment
+from app.models.user import User
+from app.schemas.platform import Preferences, RoleAssignments, RoleInput
+from app.services.events import audit
+
+router = APIRouter(tags=["platform"])
+
+
+def page(query, db, offset, limit):
+    total = db.scalar(select(func.count()).select_from(query.order_by(None).subquery()))
+    return {"items": db.scalars(query.offset(offset).limit(limit)).all(), "total": total, "offset": offset, "limit": limit}
+
+
+@router.get("/auth/permissions")
+def my_permissions(db: Session = Depends(get_db), user: User = Depends(get_current_user)):
+    return sorted(effective_permissions(db, user))
+
+
+@router.get("/preferences", response_model=Preferences)
+def preferences(db: Session = Depends(get_db), user: User = Depends(get_current_user)):
+    return db.get(UserPreference, user.id) or Preferences()
+
+
+@router.put("/preferences", response_model=Preferences)
+def update_preferences(payload: Preferences, db: Session = Depends(get_db), user: User = Depends(get_current_user)):
+    row = db.get(UserPreference, user.id)
+    if row is None:
+        row = UserPreference(user_id=user.id)
+        db.add(row)
+    for key, value in payload.model_dump().items():
+        setattr(row, key, value)
+    db.commit()
+    return row
+
+
+@router.get("/notifications")
+def notifications(offset: int = Query(0, ge=0), limit: int = Query(25, ge=1, le=100),
+                  db: Session = Depends(get_db), user: User = Depends(get_current_user)):
+    result = page(select(Notification).where(Notification.user_id == user.id).order_by(Notification.id.desc()), db, offset, limit)
+    result["unread_count"] = db.scalar(select(func.count(Notification.id)).where(Notification.user_id == user.id, Notification.is_read.is_(False)))
+    return result
+
+
+@router.post("/notifications/read-all")
+def read_all(db: Session = Depends(get_db), user: User = Depends(get_current_user)):
+    db.query(Notification).filter(Notification.user_id == user.id, Notification.is_read.is_(False)).update({"is_read": True})
+    db.commit()
+    return {"ok": True}
+
+
+@router.post("/notifications/{notification_id}/read")
+def read_notification(notification_id: int, db: Session = Depends(get_db), user: User = Depends(get_current_user)):
+    row = db.get(Notification, notification_id)
+    if row is None or row.user_id != user.id:
+        raise HTTPException(404, "Notification not found")
+    row.is_read = True
+    db.commit()
+    return {"ok": True}
+
+
+@router.get("/activity")
+def activities(entity_type: str | None = None, entity_id: int | None = None,
+               offset: int = Query(0, ge=0), limit: int = Query(25, ge=1, le=100),
+               db: Session = Depends(get_db), user: User = Depends(get_current_user)):
+    permissions = effective_permissions(db, user)
+    allowed = [entity for entity, permission in ENTITY_PERMISSIONS.items() if permission in permissions]
+    query = select(ActivityLog).where(ActivityLog.entity_type.in_(allowed))
+    if entity_type:
+        query = query.where(ActivityLog.entity_type == entity_type)
+    if entity_id is not None:
+        query = query.where(ActivityLog.entity_id == entity_id)
+    return page(query.order_by(ActivityLog.id.desc()), db, offset, limit)
+
+
+@router.get("/audit")
+def audit_history(offset: int = Query(0, ge=0), limit: int = Query(25, ge=1, le=100),
+                  db: Session = Depends(get_db), user: User = Depends(require_permission("settings.manage"))):
+    return page(select(AuditLog).order_by(AuditLog.id.desc()), db, offset, limit)
+
+
+@router.get("/roles")
+def roles(db: Session = Depends(get_db), user: User = Depends(require_permission("settings.manage"))):
+    rows = db.scalars(select(Role).order_by(Role.name)).all()
+    mappings = db.execute(select(RolePermission.role_id, Permission.code).join(Permission)).all()
+    return {"roles": [{"id": r.id, "name": r.name, "description": r.description, "is_system": r.is_system,
+                       "permissions": [code for role_id, code in mappings if role_id == r.id]} for r in rows],
+            "permissions": db.scalars(select(Permission.code).order_by(Permission.code)).all()}
+
+
+@router.post("/roles", status_code=201)
+def create_role(payload: RoleInput, db: Session = Depends(get_db), user: User = Depends(require_permission("settings.manage"))):
+    if db.scalar(select(Role.id).where(Role.name == payload.name)):
+        raise HTTPException(409, "Role name already exists")
+    permissions = db.scalars(select(Permission).where(Permission.code.in_(payload.permissions))).all()
+    if len(permissions) != len(set(payload.permissions)):
+        raise HTTPException(422, "Unknown permission")
+    row = Role(name=payload.name, description=payload.description)
+    db.add(row)
+    db.flush()
+    for permission in permissions:
+        db.add(RolePermission(role_id=row.id, permission_id=permission.id))
+    audit(db, user, "role.created", "role", row.id, permissions=payload.permissions)
+    db.commit()
+    return {"id": row.id, "name": row.name}
+
+
+@router.put("/users/{user_id}/roles")
+def assign_roles(user_id: int, payload: RoleAssignments, db: Session = Depends(get_db), user: User = Depends(require_permission("settings.manage"))):
+    if not db.get(User, user_id):
+        raise HTTPException(404, "User not found")
+    ids = set(payload.role_ids)
+    if len(db.scalars(select(Role.id).where(Role.id.in_(ids))).all()) != len(ids):
+        raise HTTPException(422, "Unknown role")
+    db.query(UserRoleAssignment).filter(UserRoleAssignment.user_id == user_id).delete()
+    for role_id in ids:
+        db.add(UserRoleAssignment(user_id=user_id, role_id=role_id))
+    audit(db, user, "roles.assigned", "user", user_id, role_ids=sorted(ids))
+    db.commit()
+    return {"ok": True}

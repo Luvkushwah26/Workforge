@@ -6,16 +6,16 @@ from fastapi.staticfiles import StaticFiles
 
 from app import models  # noqa: F401  (registers all tables on Base.metadata)
 from app.config import settings
-from app.database import Base, SessionLocal, engine
-from app.models.category import Category
+from app.database import engine
+from app.utils.migrations import require_schema_current
 from app.routers import attachments, auth, categories, comments, dashboard, projects, tasks, users
-from app.utils.defaults import DEFAULT_CATEGORIES
+from app.routers import platform
+from app.routers import task_v2
 
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
-    Base.metadata.create_all(bind=engine)
-    _seed_default_categories()
+    require_schema_current(engine)
     yield
 
 
@@ -34,30 +34,21 @@ app.add_middleware(
     allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],
+    expose_headers=["X-Total-Count"],
 )
 
 app.include_router(auth.router)
 app.include_router(users.router)
 app.include_router(projects.router)
 app.include_router(categories.router)
+app.include_router(task_v2.router)
 app.include_router(tasks.router)
 app.include_router(comments.router)
 app.include_router(attachments.router)
 app.include_router(dashboard.router)
+app.include_router(platform.router)
 
 app.mount("/uploads", StaticFiles(directory=settings.upload_dir), name="uploads")
-
-
-def _seed_default_categories():
-    """Insert the standard category set once, the first time the app runs."""
-    db = SessionLocal()
-    try:
-        if db.query(Category).count() == 0:
-            for name in DEFAULT_CATEGORIES:
-                db.add(Category(name=name, is_default=True))
-            db.commit()
-    finally:
-        db.close()
 
 
 @app.get("/")

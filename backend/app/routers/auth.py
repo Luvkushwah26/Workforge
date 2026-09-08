@@ -8,6 +8,7 @@ from app.database import get_db
 from app.models.user import User
 from app.schemas.auth import Token
 from app.schemas.user import UserOut
+from app.services.events import audit
 
 router = APIRouter(prefix="/auth", tags=["auth"])
 
@@ -17,6 +18,8 @@ def login(form_data: OAuth2PasswordRequestForm = Depends(), db: Session = Depend
     user = db.query(User).filter(User.username == form_data.username).first()
 
     if not user or not verify_password(form_data.password, user.hashed_password):
+        audit(db, None, "login.failed", "user", user.id if user else None)
+        db.commit()
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
             detail="Incorrect username or password",
@@ -27,6 +30,8 @@ def login(form_data: OAuth2PasswordRequestForm = Depends(), db: Session = Depend
         raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Account is disabled")
 
     token = create_access_token(data={"sub": str(user.id)})
+    audit(db, user, "login.succeeded", "user", user.id)
+    db.commit()
     return Token(access_token=token)
 
 

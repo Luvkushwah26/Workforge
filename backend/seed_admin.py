@@ -14,13 +14,12 @@ import getpass
 import os
 
 from app.auth.security import hash_password
-from app.database import Base, SessionLocal, engine
+from app.database import SessionLocal, engine
+from app.utils.migrations import require_schema_current
 from app.models.user import User, UserRole
 
-Base.metadata.create_all(bind=engine)
-
-
 def main():
+    require_schema_current(engine)
     db = SessionLocal()
     try:
         if db.query(User).filter(User.role == UserRole.admin).first():

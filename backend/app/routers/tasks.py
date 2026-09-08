@@ -1,13 +1,16 @@
 from typing import List, Optional
 
-from fastapi import APIRouter, Depends, HTTPException, status
+from fastapi import APIRouter, Depends, HTTPException, Query, Response, status
 from sqlalchemy import or_
-from sqlalchemy.orm import Session, aliased
+from sqlalchemy.orm import Session, aliased, selectinload
 
 from app.auth.dependencies import get_current_user
+from app.auth.permissions import require_permission
+from app.services.tasks import create_many, update_one, check_edit
+from app.services.events import activity
 from app.database import get_db
 from app.models.project import Project
-from app.models.task import Task
+from app.models.task import Task, TaskPriority, TaskStatus
 from app.models.user import User, UserRole
 from app.schemas.task import TaskCreate, TaskOut, TaskUpdate
 
@@ -16,14 +19,17 @@ router = APIRouter(prefix="/tasks", tags=["tasks"])
 
 @router.get("/", response_model=List[TaskOut])
 def list_tasks(
+    response: Response,
     project_id: Optional[int] = None,
     category_id: Optional[int] = None,
-    status_filter: Optional[str] = None,
-    priority: Optional[str] = None,
+    status_filter: Optional[TaskStatus] = None,
+    priority: Optional[TaskPriority] = None,
     assigned_to: Optional[int] = None,
-    search: Optional[str] = None,
+    search: Optional[str] = Query(None, max_length=200),
+    offset: int = Query(0, ge=0),
+    limit: Optional[int] = Query(None, ge=1, le=100),
     db: Session = Depends(get_db),
-    current_user: User = Depends(get_current_user),
+    current_user: User = Depends(require_permission("tasks.view")),
 ):
     """
     All filters are optional and combine with AND. `search` matches
@@ -56,17 +62,22 @@ def list_tasks(
             )
         )
 
-    return query.order_by(Task.created_at.desc()).all()
+    response.headers["X-Total-Count"] = str(query.count())
+    query = query.options(selectinload(Task.assignee), selectinload(Task.creator),
+                         selectinload(Task.project), selectinload(Task.category)).order_by(
+                             Task.created_at.desc(), Task.id.desc()).offset(offset)
+    if limit is not None:
+        query = query.limit(limit)
+    return query.all()
 
 
 @router.post("/", response_model=TaskOut, status_code=status.HTTP_201_CREATED)
 def create_task(
     payload: TaskCreate,
     db: Session = Depends(get_db),
-    current_user: User = Depends(get_current_user),
+    current_user: User = Depends(require_permission("tasks.create")),
 ):
-    task = Task(**payload.model_dump(), created_by=current_user.id)
-    db.add(task)
+    task = create_many(db, current_user, [payload.model_dump()])[0]
     db.commit()
     db.refresh(task)
     return task
@@ -74,7 +85,7 @@ def create_task(
 
 @router.get("/{task_id}", response_model=TaskOut)
 def get_task(
-    task_id: int, db: Session = Depends(get_db), current_user: User = Depends(get_current_user)
+    task_id: int, db: Session = Depends(get_db), current_user: User = Depends(require_permission("tasks.view"))
 ):
     task = db.query(Task).filter(Task.id == task_id).first()
     if not task:
@@ -87,22 +98,13 @@ def update_task(
     task_id: int,
     payload: TaskUpdate,
     db: Session = Depends(get_db),
-    current_user: User = Depends(get_current_user),
+    current_user: User = Depends(require_permission("tasks.edit")),
 ):
     task = db.query(Task).filter(Task.id == task_id).first()
     if not task:
         raise HTTPException(status_code=404, detail="Task not found")
 
-    is_owner_or_privileged = (
-        current_user.role in (UserRole.admin, UserRole.manager)
-        or task.created_by == current_user.id
-        or task.assigned_to == current_user.id
-    )
-    if not is_owner_or_privileged:
-        raise HTTPException(status_code=403, detail="You cannot edit this task")
-
-    for field, value in payload.model_dump(exclude_unset=True).items():
-        setattr(task, field, value)
+    update_one(db, current_user, task, payload.model_dump(exclude_unset=True))
     db.commit()
     db.refresh(task)
     return task
@@ -112,17 +114,13 @@ def update_task(
 def delete_task(
     task_id: int,
     db: Session = Depends(get_db),
-    current_user: User = Depends(get_current_user),
+    current_user: User = Depends(require_permission("tasks.delete")),
 ):
     task = db.query(Task).filter(Task.id == task_id).first()
     if not task:
         raise HTTPException(status_code=404, detail="Task not found")
 
-    can_delete = current_user.role in (UserRole.admin, UserRole.manager) or (
-        task.created_by == current_user.id
-    )
-    if not can_delete:
-        raise HTTPException(status_code=403, detail="You cannot delete this task")
-
+    check_edit(db, current_user, task, "delete")
+    activity(db, current_user, "task", task.id, "deleted", title=task.title)
     db.delete(task)
     db.commit()

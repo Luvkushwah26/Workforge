@@ -8,13 +8,15 @@ from app.auth.dependencies import get_current_user
 from app.database import get_db
 from app.models.task import Task, TaskStatus
 from app.models.user import User
+from app.models.platform import ActivityLog
+from app.auth.permissions import require_permission
 from app.schemas.dashboard import DashboardResponse, DashboardStats, RecentActivityItem
 
 router = APIRouter(prefix="/dashboard", tags=["dashboard"])
 
 
 @router.get("/", response_model=DashboardResponse)
-def get_dashboard(db: Session = Depends(get_db), current_user: User = Depends(get_current_user)):
+def get_dashboard(db: Session = Depends(get_db), current_user: User = Depends(require_permission("tasks.view"))):
     now = datetime.now(timezone.utc)
     my_tasks_query = db.query(Task).filter(Task.assigned_to == current_user.id)
 
@@ -33,7 +35,7 @@ def get_dashboard(db: Session = Depends(get_db), current_user: User = Depends(ge
     )
 
     recent_activity = (
-        db.query(Task).order_by(Task.updated_at.desc()).limit(10).all()
+        db.query(ActivityLog).filter(ActivityLog.entity_type == "task").order_by(ActivityLog.created_at.desc(), ActivityLog.id.desc()).limit(10).all()
     )
 
     return DashboardResponse(
@@ -46,10 +48,12 @@ def get_dashboard(db: Session = Depends(get_db), current_user: User = Depends(ge
         my_open_tasks=my_open_tasks,
         recent_activity=[
             RecentActivityItem(
-                id=t.id,
-                title=t.title,
-                status=t.status.value,
-                updated_at=t.updated_at.isoformat(),
+                id=t.entity_id,
+                event_id=t.id,
+                title=t.details.get("title", f"Task #{t.entity_id}"),
+                status=t.details.get("status", t.action),
+                action=t.action,
+                updated_at=t.created_at.isoformat(),
             )
             for t in recent_activity
         ],

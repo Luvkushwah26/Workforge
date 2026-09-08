@@ -25,3 +25,13 @@ uploads/
 # OS
 .DS_Store
 Thumbs.db
+
+# Development tooling and test artifacts
+.venv/
+.pytest_cache/
+.coverage
+coverage/
+test-results/
+backend/help/
+*.dump
+*.backup
