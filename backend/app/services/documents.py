@@ -8,6 +8,8 @@ from app.models.attachment import Attachment
 from app.models.customers import Client
 from app.models.documents import Document, DocumentCategory
 from app.models.finance import Invoice, Expense
+from app.models.team import Employee
+from app.models.resources import Asset, KnowledgeArticle
 from app.models.project import Project
 from app.models.support import SupportTicket
 from app.models.task import Task
@@ -16,9 +18,9 @@ from app.services.events import activity, audit
 from app.services.storage import store_upload
 
 # New modules extend this registry with their real models and access rules.
-ENTITY_MODELS = {"task": Task, "client": Client, "support_ticket": SupportTicket, "project": Project, "invoice": Invoice, "expense": Expense}
-READ_PERMISSIONS = {"company": "documents.view", "task": "tasks.view", "client": "clients.view", "support_ticket": "support.view", "project": "projects.view", "invoice": "billing.view", "expense": "expenses.view", "employee": "employees.manage", "knowledge_article": "knowledge.view"}
-WRITE_PERMISSIONS = {"company": "documents.manage", "task": "tasks.view", "client": "clients.edit", "support_ticket": "support.reply", "project": "projects.edit", "invoice": "billing.manage", "expense": "expenses.manage", "employee": "employees.manage", "knowledge_article": "knowledge.manage"}
+ENTITY_MODELS = {"task": Task, "client": Client, "support_ticket": SupportTicket, "project": Project, "invoice": Invoice, "expense": Expense, "employee": Employee, "knowledge_article": KnowledgeArticle, "asset": Asset}
+READ_PERMISSIONS = {"company": "documents.view", "task": "tasks.view", "client": "clients.view", "support_ticket": "support.view", "project": "projects.view", "invoice": "billing.view", "expense": "expenses.view", "employee": "employees.view", "knowledge_article": "knowledge.view", "asset": "assets.view"}
+WRITE_PERMISSIONS = {"company": "documents.manage", "task": "tasks.view", "client": "clients.edit", "support_ticket": "support.reply", "project": "projects.edit", "invoice": "billing.manage", "expense": "expenses.manage", "employee": "employees.manage", "knowledge_article": "knowledge.manage", "asset": "assets.manage"}
 
 
 def authorize_entity(db, user, entity_type, entity_id, *, write=False):
@@ -36,6 +38,11 @@ def authorize_entity(db, user, entity_type, entity_id, *, write=False):
     if entity_id is None:
         raise HTTPException(422, "An entity ID is required")
     row = get_record(db, model, entity_id)
+    if entity_type == "employee" and row.user_id != user.id and "employees.manage" not in effective_permissions(db, user):
+        raise HTTPException(403, "Employee documents are limited to the employee and HR administrators")
+    if entity_type == "knowledge_article":
+        from app.services.resources import article_access
+        article_access(db, user, row)
     if write and entity_type == "client" and row.status == "archived":
         raise HTTPException(409, "Restore this client before changing documents")
     return row

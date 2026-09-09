@@ -31,5 +31,6 @@ ENTITY_PERMISSIONS = {
     "lead": "crm.view", "opportunity": "crm.view", "support_ticket": "support.view", "subscription": "subscriptions.view",
     "invoice": "billing.view", "payment": "billing.view", "expense": "expenses.view",
     "employee": "employees.view", "leave_request": "leave.manage", "attendance": "attendance.manage",
+    "attendance_correction": "attendance.manage",
     "knowledge_article": "knowledge.view", "document": "documents.view", "asset": "assets.view",
 }

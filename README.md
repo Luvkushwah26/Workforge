@@ -54,7 +54,7 @@ Vite serves development on port 5173; the API defaults to port 8000. Open `/docs
 | `ACCESS_TOKEN_EXPIRE_MINUTES` | JWT lifetime; default 480 minutes. |
 | `UPLOAD_DIR` | Existing local attachment storage; default `../uploads` relative to backend. |
 | `MAX_UPLOAD_MB` | Attachment limit; default 10 MB. |
-| `BUSINESS_TIMEZONE` | Business date boundary for finance and renewals; default Asia/Kolkata. |
+| `BUSINESS_TIMEZONE` | Business date boundary for finance, renewals and internal attendance; default Asia/Kolkata. |
 | `CORS_ORIGINS` | Comma-separated allowed frontend origins. |
 | `VITE_API_URL` | Frontend API base URL; public value, never a secret. |
 | `WORKFORGE_TEST_DATABASE_URL` | Explicit disposable PostgreSQL test database. |
@@ -102,3 +102,7 @@ M6 implementation adds plans, agreement history/renewals, invoices and line item
 ## Clients and CRM
 
 Client profiles support contacts, product installations, notes and linked tasks. Sequence-generated client codes may have gaps. Archive/restore retains history. CRM includes leads, opportunities, a pipeline and scheduled follow-ups. Conversion preserves the lead, links opportunities and returns the same client on retries. Expected values use decimal strings. The explicit `python run_jobs.py` worker also processes bounded, deduplicated CRM reminders. M4 migration is `0004_customers_crm`; use normal upgrades for already-versioned databases.
+
+## Team and resource operations
+
+Employee profiles remain separate from login accounts. See [TEAM_RESOURCES.md](docs/TEAM_RESOURCES.md) for internal attendance, correction/leave approval, HR privacy, knowledge visibility, asset history and shared document rules. Migration `0007_team_resources` adds these modules without modifying existing V1–M6 values.

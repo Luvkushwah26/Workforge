@@ -11,6 +11,7 @@ import PageHeader from "../components/PageHeader";
 import { Field, Select } from "../components/Fields";
 import { EntityActivity, RecordForm, ResourceState, SearchSelect } from "../components/ResourceUI";
 import TicketConversation from "../components/TicketConversation";
+import TicketKnowledge from "../components/TicketKnowledge";
 import DocumentsPanel from "../components/DocumentsPanel";
 
 export default function SupportDetail() {
@@ -31,8 +32,8 @@ export default function SupportDetail() {
       {can("support.assign") ? <SearchSelect label="Assigned support user" endpoint="/directory/users" value={row.assigned_to || ""} disabled={busy} onChange={(v) => mutate("put", "assignment", { assigned_to: v ? Number(v) : null })} /> : <p className="text-sm">{row.assigned_to ? `Assigned user #${row.assigned_to}` : "Unassigned"}</p>}
       <p className="whitespace-pre-wrap break-words text-sm sm:col-span-3">{row.description}</p>
     </div>{error && <p role="alert" className="mb-4 text-priority-high">{error}</p>}
-    <nav aria-label="Ticket sections" className="mb-5 flex gap-2">{["conversation", "attachments", "activity"].map((v) => <Button key={v} variant={v === tab ? "primary" : "ghost"} onClick={() => setTab(v)}>{humanize(v)}</Button>)}</nav>
-    {tab === "conversation" && <TicketConversation key={id} ticket={row} />}{tab === "attachments" && <DocumentsPanel entityType="support_ticket" entityId={Number(id)} />}{tab === "activity" && <EntityActivity type="support_ticket" id={Number(id)} />}
+    <nav aria-label="Ticket sections" className="mb-5 flex flex-wrap gap-2">{["conversation", "attachments", ...(can("knowledge.view") ? ["knowledge"] : []), "activity"].map((v) => <Button key={v} variant={v === tab ? "primary" : "ghost"} onClick={() => setTab(v)}>{humanize(v)}</Button>)}</nav>
+    {tab === "knowledge" && can("knowledge.view") && <TicketKnowledge ticketId={Number(id)} />}{tab === "conversation" && <TicketConversation key={id} ticket={row} />}{tab === "attachments" && <DocumentsPanel entityType="support_ticket" entityId={Number(id)} />}{tab === "activity" && <EntityActivity type="support_ticket" id={Number(id)} />}
     {editing && <RecordForm title="Edit Support Ticket" fields={ticketFields.filter((f) => f.key !== "client_id")} initial={row} extra={{ client_id: row.client_id }} method="put" endpoint={`/support/tickets/${id}`} onClose={() => setEditing(false)} onSaved={() => { setEditing(false); resource.reload(); }} />}
   </>}</ResourceState></div>;
 }

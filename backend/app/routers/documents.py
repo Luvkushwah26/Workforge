@@ -14,6 +14,7 @@ from app.services.customers import get_record, page
 from app.services.documents import READ_PERMISSIONS, authorize_entity, authorized_document, retire_document, upload_document, validate_category
 from app.services.events import activity, audit
 from app.services.storage import download_file
+from app.services.visibility import restrict_entities
 
 router = APIRouter(tags=["documents"])
 
@@ -42,6 +43,7 @@ def documents(entity_type: DocumentEntity | None = None, entity_id: int | None =
     permissions = effective_permissions(db, user)
     allowed = [entity for entity, permission in READ_PERMISSIONS.items() if permission in permissions]
     query = select(Document).where(Document.entity_type.in_(allowed), Document.deleted_at.is_(None), Document.title.ilike(f"%{search}%"))
+    query = restrict_entities(query, Document.entity_type, Document.entity_id, user, permissions, private_employee=True)
     if entity_type:
         if entity_id is not None or entity_type == "company":
             authorize_entity(db, user, entity_type, entity_id)

@@ -1,5 +1,5 @@
 from fastapi import APIRouter, Depends, HTTPException, Query
-from sqlalchemy import func, select
+from sqlalchemy import func, or_, select
 from sqlalchemy.orm import Session
 
 from app.auth.dependencies import get_current_user
@@ -9,6 +9,7 @@ from app.models.platform import ActivityLog, AuditLog, Notification, Permission,
 from app.models.user import User
 from app.schemas.platform import Preferences, RoleAssignments, RoleInput
 from app.services.events import audit
+from app.services.visibility import restrict_entities
 
 router = APIRouter(tags=["platform"])
 
@@ -79,7 +80,16 @@ def activities(entity_type: str | None = None, entity_id: int | None = None,
                db: Session = Depends(get_db), user: User = Depends(get_current_user)):
     permissions = effective_permissions(db, user)
     allowed = [entity for entity, permission in ENTITY_PERMISSIONS.items() if permission in permissions]
+    if "attendance.view" in permissions:
+        allowed.extend(["attendance", "attendance_correction"])
+    if "leave.view" in permissions:
+        allowed.append("leave_request")
     query = select(ActivityLog).where(ActivityLog.entity_type.in_(allowed))
+    query = restrict_entities(query, ActivityLog.entity_type, ActivityLog.entity_id, user, permissions, private_employee=True)
+    from app.models.resources import KnowledgeArticle
+    from app.services.resources import article_visibility
+    article_id = ActivityLog.details["article_id"].as_integer()
+    query = query.where(or_(article_id.is_(None), article_id.in_(select(KnowledgeArticle.id).where(article_visibility(user, permissions)))))
     if entity_type:
         query = query.where(ActivityLog.entity_type == entity_type)
     if entity_id is not None:

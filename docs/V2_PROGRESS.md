@@ -89,7 +89,7 @@ Seed inspection: 3 roles, 43 permissions, 6 categories, 4 task templates; zero d
 | M4 Clients/CRM | Implemented above. Integrate future module profile tabs in M5/M6; cross-module aggregate reporting/calendar in M8. |
 | M5 Support/documents | Implemented and validated above. Extend document entity registry as M6/M7 resources are added. PHP runtime validation and deployment-side Apache upload access checks remain release/operator checks. |
 | M6 Subscription/finance | Implemented and validated in the checkpoint below. Cross-module reports/calendar follow in M8. |
-| M7 Team/resources | Optional employee profiles, attendance/check-in/out/corrections/approvals/month summaries, configurable leave types/workflow; knowledge articles/linking, asset register; API/UI/tests. |
+| M7 Team/resources | Implemented and validated in the checkpoint below. Shared calendar/report integration follows in M8. |
 | M8 Shared operations | Permission-filtered bounded calendar/search; SQL aggregate reports and safe CSV; complete business dashboard; general/company/module/integration/security settings; durable due-event jobs for support/CRM/subscription/invoice/leave notifications; tests. |
 | M9 Release readiness | Full requirement audit, PostgreSQL upgrade and drift rehearsal, concurrency/security review, browser/mobile validation, all tests/builds, complete deployment/backup/operator docs. No deployment authorized. |
 
@@ -144,3 +144,31 @@ M6 is implemented and **fully validated against the authorized development Postg
 | Financial regressions | Decimal rounding, immutable snapshots, concurrent overpayment/retry/reference protection, retained reversals, restored balance/status, month-end anchor, authorization and failed form retention passed |
 
 Next exact step: continue M7 with employee profiles separate from users, attendance/corrections, leave workflow, knowledge articles/support links and assets using shared documents. M6 requires no further schema reset, adoption or reimplementation. No production action occurred.
+
+## M7 validated checkpoint — team and resources
+
+Previous validated commit: **`6a3d5b6`** (M6). This M7 checkpoint follows it. Current public development revision: **`0007_team_resources`**. Do not reset or re-adopt it. No production connection or modification occurred.
+
+- Employee profiles, attendance/check-in/out/current state, correction review, leave workflow/types, knowledge articles/ticket links and assets are implemented using existing RBAC, events and shared documents. HR notes are HR-only; contact details and employee documents are self/HR. Private knowledge and HR activity are filtered at shared endpoints. Unlinking a knowledge reference also requires article access.
+- Additive migration `0007_team_resources_add_internal_team_attendance_leave_.py` adds ten tables, two display-code sequences and leave/knowledge/asset catalogs. Public development M6 -> M7 passed: **all original values in 47 pre-existing tables preserved**, PK/FK checks passed; V1 counts remain users 3, projects 1, categories 6, tasks 12, comments 0, attachments 0. Repeated head upgrade kept seed counts 5/7/9 unchanged. Evidence: `../../../work/v2-m7-db-preservation.json`. Applied migration is now immutable.
+- Initial focused backend run: **9 passed**, 0 failed/skipped, 291.31 seconds; 114 pre-existing dependency deprecation warnings. Expanded `test_team_resources.py` now has 12 tests. Final accumulated suite: **55 passed, 0 failed, 0 skipped**, 1248.15 seconds, including the final unlink-authorization and label-lookup regressions. The earlier complete pass was 55/55 in 1042.83 seconds. Final run emitted 433 dependency deprecation warnings (Pydantic class Config, Starlette AnyIO alias, python-jose utcnow); no failing database checks. One earlier full attempt stopped after its first test because the extra log-file pipeline reported insufficient disk space. It was restarted without that pipeline; no repository/data cleanup was performed.
+- Frontend Employees, Attendance, Leave, Knowledge Base and Assets pages, Settings catalogs/policy, shared document targets, ticket linking and sidebar are connected. **15 frontend tests passed** (including four M7 interactions); final lint and production build passed after the permission controls and readable category/type labels were completed.
+- Desktop browser flow has passed employee create/edit/profile/upload, member check-in/out/correction/leave submission, manager review, HR download denial, draft knowledge invisibility/publication/ticket linking, asset assignment/edit/upload/download. Mobile smoke also passed, including employee/asset edits, leave request/approval, published knowledge search, navigation and permission-aware settings. No page errors or horizontal overflow. The browser harness initially waited for a hidden desktop sidebar link during mobile login; that harness check was corrected, and the remaining/affected cases passed. Browser uses a separate owned synthetic schema; original development rows remain untouched.
+- Post-migration read-only checks passed across all **57 tables** on PostgreSQL **18.6**: PK/FK integrity and all pre-M7 counts remained unchanged. `alembic check` reported no new upgrade operations. Evidence: `../../../work/v2-m7-final-integrity.json`, `../../../work/v2-m7-browser-smoke.json`.
+- Operational semantics/privacy are documented in `docs/TEAM_RESOURCES.md`.
+
+### M7 final validation gate
+
+| Check | Actual result |
+| --- | --- |
+| Revision | `0007_team_resources` (head) |
+| Backend | 55 passed, 0 failed, 0 skipped; 1248.15 seconds |
+| Frontend | 15 passed; lint and production build passed |
+| Browser | Desktop/mobile workflows and final affected cases passed; no page errors/overflow |
+| Migration | M6 -> M7, fresh -> head, populated V1 adoption -> head, startup current/outdated, seed no-op and drift passed |
+| Preservation | All original values in 47 pre-M7 tables retained; final PK/FK checks across 57 tables passed; V1 counts unchanged; legacy attachment/file recovery tests passed |
+| Security/concurrency | HR contacts/documents/activity isolation, unpublished knowledge isolation including external API and unlink denial, approval permissions, locked simultaneous check-ins/leave, asset assignment history passed |
+
+M7 limitations are explicit operational defaults: full-day leave without payroll/balance entitlements; one attendance session per business day with reviewed corrections; plain-text internal articles. No external services or production changes were required. Existing dependency deprecations and PHP runtime/deployment-side checks remain M9/operator items.
+
+Exact next step after committing this checkpoint: M8 permission-filtered calendar/search, aggregate reports/CSV, business dashboard, centralized settings and one durable operational-job entry point. Continue sequentially into M9 release audit; do not reimplement M1–M7.

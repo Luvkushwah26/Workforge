@@ -13,6 +13,7 @@ from app.routers import task_v2
 from app.routers import customers, crm
 from app.routers import support, documents, integrations
 from app.routers import finance
+from app.routers import team, resources
 
 
 @asynccontextmanager
@@ -55,6 +56,8 @@ app.include_router(support.router)
 app.include_router(documents.router)
 app.include_router(integrations.router)
 app.include_router(finance.router)
+app.include_router(team.router)
+app.include_router(resources.router)
 
 # Legacy /uploads paths are served by a permission-checked compatibility route.
 

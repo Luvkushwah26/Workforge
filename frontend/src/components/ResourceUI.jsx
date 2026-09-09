@@ -36,7 +36,7 @@ export function SearchSelect({ label, endpoint, value, onChange, required, disab
   </div>;
 }
 
-export function RecordForm({ title, fields, initial = {}, endpoint, method = "post", onClose, onSaved, extra = {} }) {
+export function RecordForm({ title, fields, initial = {}, endpoint, method = "post", onClose, onSaved, extra = {}, confirmSave }) {
   const [values, setValues] = useState(() => Object.fromEntries(fields.map((f) => {
     let value = initial[f.key] ?? f.default ?? (f.type === "checkbox" ? false : "");
     if (f.type === "datetime-local" && value) { const date = new Date(value); value = new Date(date.getTime() - date.getTimezoneOffset() * 60000).toISOString().slice(0, 16); }
@@ -54,6 +54,8 @@ export function RecordForm({ title, fields, initial = {}, endpoint, method = "po
       const value = values[field.key];
       payload[field.key] = field.type === "tags" ? value.split(",").map((v) => v.trim()).filter(Boolean) : field.type === "metadata" ? JSON.parse(value || "{}") : value === "" ? null : field.type === "reference" || field.type === "number" ? Number(value) : field.type === "datetime-local" ? new Date(value).toISOString() : value;
       }
+      const confirmation = confirmSave?.(payload);
+      if (confirmation && !window.confirm(confirmation)) return;
       const result = await api[method](endpoint, payload); onSaved(result.data);
     }
     catch (e) { setError(e instanceof SyntaxError ? "Metadata must be a valid JSON object." : errorMessage(e)); }

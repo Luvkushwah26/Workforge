@@ -1,2 +1,2 @@
 const paths = { task: "tasks", project: "projects", client: "clients", lead: "crm/leads", opportunity: "crm/opportunities", support_ticket: "support", subscription: "subscriptions", invoice: "invoices", payment: "payments", employee: "employees", leave_request: "leave", document: "documents", knowledge_article: "knowledge", expense: "expenses", asset: "assets" };
-export function entityUrl(type, id) { return `/${paths[type] || "activity"}/${id}`; }
+export function entityUrl(type, id) { if (type === "attendance_correction") return `/attendance?correction=${id}`; if (type === "attendance") return "/attendance"; return `/${paths[type] || "activity"}/${id}`; }

@@ -23,6 +23,11 @@ import Documents from "./pages/Documents";
 import DocumentDetail from "./pages/DocumentDetail";
 import FinanceList from "./pages/FinanceList";
 import FinanceDetail from "./pages/FinanceDetail";
+import ResourceList from "./pages/ResourceList";
+import ResourceDetail from "./pages/ResourceDetail";
+import Attendance from "./pages/Attendance";
+import Leave from "./pages/Leave";
+import LeaveDetail from "./pages/LeaveDetail";
 
 export default function App() {
   return (
@@ -40,6 +45,11 @@ export default function App() {
           <Route path="/settings" element={<Settings />} />
           <Route path="/notifications" element={<Notifications />} />
           <Route path="/activity" element={<Activity />} />
+          <Route path="/attendance" element={<Attendance />} />
+          <Route path="/leave" element={<Leave />} />
+          <Route path="/leave/:id" element={<LeaveDetail />} />
+          {["employees", "knowledge", "assets"].map((kind) => <Route key={kind} path={`/${kind}`} element={<ResourceList key={kind} kind={kind} />} />)}
+          {["employees", "knowledge", "assets"].map((kind) => <Route key={`${kind}-detail`} path={`/${kind}/:id`} element={<ResourceDetail key={kind} kind={kind} />} />)}
           <Route path="/clients" element={<Clients />} />
           <Route path="/clients/:id" element={<ClientDetail />} />
           <Route path="/crm" element={<CRM />} />

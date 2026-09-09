@@ -4,7 +4,7 @@ from typing import Literal
 from pydantic import Field, field_validator
 from app.schemas.customers import InputModel
 
-DocumentEntity = Literal["company", "task", "client", "support_ticket", "project", "invoice", "expense", "employee", "knowledge_article"]
+DocumentEntity = Literal["company", "task", "client", "support_ticket", "project", "invoice", "expense", "employee", "knowledge_article", "asset"]
 
 
 class DocumentInput(InputModel):
