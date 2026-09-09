@@ -273,7 +273,7 @@ def test_m6_upgrade_preserves_financial_rows_and_unique_m7_catalogs(db_engine):
         connection.execute(text("INSERT INTO payments (id,client_id,invoice_id,amount,date,method,recorded_by,request_id,request_digest) VALUES (1,1,1,1.23,'2026-01-01','Cash',1,'synthetic-existing-payment','synthetic-digest')"))
         tables = ["users", "clients", "invoices", "payments"]
         before = {name: connection.execute(text(f"SELECT row_to_json(t)::text FROM {name} t ORDER BY id")).all() for name in tables}
-        command.upgrade(cfg, "head")
+        command.upgrade(cfg, "0007_team_resources")
         assert MigrationContext.configure(connection).get_current_revision() == "0007_team_resources"
         for name in tables:
             assert connection.execute(text(f"SELECT row_to_json(t)::text FROM {name} t ORDER BY id")).all() == before[name]

@@ -172,3 +172,23 @@ Previous validated commit: **`6a3d5b6`** (M6). This M7 checkpoint follows it. Cu
 M7 limitations are explicit operational defaults: full-day leave without payroll/balance entitlements; one attendance session per business day with reviewed corrections; plain-text internal articles. No external services or production changes were required. Existing dependency deprecations and PHP runtime/deployment-side checks remain M9/operator items.
 
 Exact next step after committing this checkpoint: M8 permission-filtered calendar/search, aggregate reports/CSV, business dashboard, centralized settings and one durable operational-job entry point. Continue sequentially into M9 release audit; do not reimplement M1–M7.
+
+
+## Active M8 work
+
+M7 committed cleanly as **`2d2c40b`**. Current development revision is **`0008_operations`**. M7's complete gate passed: 55 backend / 15 frontend tests, lint/build, desktop/mobile, migration/preservation/drift. No M7 reimplementation is needed.
+
+M8 implementation proceeds in stable submodules: (1) indexed, permission-filtered search/calendar, (2) SQL aggregate reports/CSV and dashboard, (3) centralized settings and durable unified jobs, (4) cross-module UI and final migration/regression/browser checkpoint. Full suites run at milestone boundaries; focused tests during implementation.
+
+Defaults: global search uses escaped case-insensitive prefixes (minimum two characters) and bounded results, backed by matching indexes; calendar ranges are capped and paginated. Financial aggregates remain decimal strings grouped by currency. Attendance/leave aggregates retain self-versus-manager rules; HR notes and private knowledge are never search content. One explicit job runner handles recurring tasks and due reminders using transactional locking, durable run records and deduplication, never app startup. All work remains development-only.
+
+
+### M8 submodule checkpoint: search and calendar
+
+- Bounded prefix search with matching PostgreSQL indexes across all ten required resource groups; safe directory detail and direct navigation. Shared documents and unpublished knowledge use the existing entity visibility rules; private HR/contact/note content is excluded.
+- Shared month/week/day calendar, module filters, event navigation and pagination across tasks, CRM, support, subscriptions, invoices, approved leave and assets. Business-day boundaries and self/manager leave access are enforced server-side.
+- Focused backend: **3 passed**, 0 failed/skipped, 134.44 seconds. Includes private document ownership denial, permission revocation, index operator classes, event pagination and timezone boundaries. Frontend: **4 new focused tests passed**; lint/build passed; search/calendar desktop/mobile smoke passed with no page errors/overflow. M7's prior full 55-test checkpoint remains the baseline; the expanded full suite is reserved for M8 completion.
+- Development public M7 -> `0008_operations` upgrade passed. All original values in **57 pre-existing tables** preserved, PK/FK checks passed, V1 counts unchanged, repeat upgrade no-op. Evidence: `../../../work/v2-m8-db-preservation.json`, `../../../work/v2-m8-search-calendar-browser.json`. Applied migration is immutable.
+- Durable job-run and due-event receipt tables are established for the upcoming worker; dispatch and job observability are still pending. Reports/CSV, business dashboard, centralized settings, remaining cross-module links and the final M8 validation gate remain required.
+
+Next exact step: implement SQL aggregate reports and permission-filtered CSV/dashboard, then centralized settings and the unified operational worker. A later additive migration may be needed for company invoice snapshots/query indexes; do not modify applied `0008_operations`.

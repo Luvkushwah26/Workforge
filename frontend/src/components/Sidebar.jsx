@@ -7,6 +7,7 @@ const NAV_ITEMS = [
   { to: "/", label: "Dashboard", icon: LayoutDashboard, end: true },
   { to: "/projects", label: "Projects", icon: FolderKanban },
   { to: "/tasks", label: "Tasks", icon: ListChecks },
+  { to: "/calendar", label: "Calendar", icon: ListChecks, group: "WORK" },
   { to: "/categories", label: "Categories", icon: Tags },
   { to: "/team", label: "Team", icon: Users, adminOnly: true },
   { to: "/employees", label: "Employees", icon: Users, group: "TEAM", permission: "employees.view" },

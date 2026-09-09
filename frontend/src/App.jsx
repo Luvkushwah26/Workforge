@@ -28,6 +28,9 @@ import ResourceDetail from "./pages/ResourceDetail";
 import Attendance from "./pages/Attendance";
 import Leave from "./pages/Leave";
 import LeaveDetail from "./pages/LeaveDetail";
+import Calendar from "./pages/Calendar";
+import Search from "./pages/Search";
+import DirectoryProfile from "./pages/DirectoryProfile";
 
 export default function App() {
   return (
@@ -46,6 +49,9 @@ export default function App() {
           <Route path="/notifications" element={<Notifications />} />
           <Route path="/activity" element={<Activity />} />
           <Route path="/attendance" element={<Attendance />} />
+          <Route path="/calendar" element={<Calendar />} />
+          <Route path="/search" element={<Search />} />
+          <Route path="/directory/:id" element={<DirectoryProfile />} />
           <Route path="/leave" element={<Leave />} />
           <Route path="/leave/:id" element={<LeaveDetail />} />
           {["employees", "knowledge", "assets"].map((kind) => <Route key={kind} path={`/${kind}`} element={<ResourceList key={kind} kind={kind} />} />)}
