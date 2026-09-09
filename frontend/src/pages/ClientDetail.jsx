@@ -8,6 +8,7 @@ import Button from "../components/Button";
 import PageHeader from "../components/PageHeader";
 import DocumentsPanel from "../components/DocumentsPanel";
 import ClientIntegration from "../components/ClientIntegration";
+import FinanceList from "./FinanceList";
 import { ConfirmAction, DataTable, EntityActivity, Pagination, RecordForm, ResourceState } from "../components/ResourceUI";
 
 function ClientSection({ clientId, kind, editable }) {
@@ -51,11 +52,12 @@ export default function ClientDetail() {
   const editable = row?.status !== "archived" && can("clients.edit");
   return <div><Link className="mb-4 inline-block text-sm text-accent" to="/clients">Clients / Profile</Link><ResourceState resource={resource}>{row && <>
     <PageHeader title={row.name} subtitle={`${row.code} · ${humanize(row.status)}`} action={<div className="flex flex-wrap gap-2">{editable && <Button onClick={() => setEditing(true)}>Edit Client</Button>}{can("clients.delete") && <Button variant="secondary" onClick={() => setArchive(true)}>{row.status === "archived" ? "Restore" : "Archive"}</Button>}</div>} />
-    <nav aria-label="Client sections" className="mb-6 flex gap-2 overflow-x-auto border-b border-border pb-3">{["overview", "contacts", "installations", ...(can("tasks.view") ? ["tasks"] : []), ...(can("support.view") ? ["support"] : []), "documents", "notes", "activity", ...(can("settings.manage") ? ["integrations"] : [])].map((value) => <Button key={value} variant={tab === value ? "primary" : "ghost"} onClick={() => setTab(value)} aria-current={tab === value ? "page" : undefined}>{value === "installations" ? "Products" : humanize(value)}</Button>)}</nav>
+    <nav aria-label="Client sections" className="mb-6 flex gap-2 overflow-x-auto border-b border-border pb-3">{["overview", "contacts", "installations", ...(can("tasks.view") ? ["tasks"] : []), ...(can("support.view") ? ["support"] : []), ...(can("subscriptions.view") ? ["subscriptions"] : []), ...(can("billing.view") ? ["invoices", "payments"] : []), "documents", "notes", "activity", ...(can("settings.manage") ? ["integrations"] : [])].map((value) => <Button key={value} variant={tab === value ? "primary" : "ghost"} onClick={() => setTab(value)} aria-current={tab === value ? "page" : undefined}>{value === "installations" ? "Products" : humanize(value)}</Button>)}</nav>
     {tab === "overview" && <dl className="grid gap-5 rounded-xl border border-border bg-surface p-6 sm:grid-cols-2">{clientFields.map((field) => <div key={field.key} className={field.type === "textarea" ? "sm:col-span-2" : ""}><dt className="text-xs font-medium uppercase text-ink-muted">{field.label}</dt><dd className="mt-1 break-words whitespace-pre-wrap text-sm">{field.type === "url" && row[field.key] ? <a className="text-accent" href={row[field.key]} target="_blank" rel="noreferrer">{row[field.key]}</a> : row[field.key] || "—"}</dd></div>)}</dl>}
     {["contacts", "installations", "notes"].includes(tab) && <ClientSection key={tab} clientId={id} kind={tab} editable={editable} />}
     {tab === "tasks" && <ClientTasks clientId={id} />}{tab === "activity" && <EntityActivity type="client" id={Number(id)} />}
     {tab === "documents" && <DocumentsPanel entityType="client" entityId={Number(id)} />}{tab === "support" && <ClientSupport clientId={id} />}{tab === "integrations" && <ClientIntegration client={row} />}
+    {["subscriptions", "invoices", "payments"].includes(tab) && <FinanceList key={tab} kind={tab} clientId={id} embedded />}
     {editing && <RecordForm title="Edit Client" fields={clientFields} initial={row} endpoint={`/clients/${id}`} method="put" onClose={() => setEditing(false)} onSaved={() => { setEditing(false); resource.reload(); }} />}
     {archive && <ConfirmAction title={row.status === "archived" ? "Restore client" : "Archive client"} message={row.status === "archived" ? "Restore this client to active status?" : "Archive this client? Existing contacts, tasks and account history remain available."} endpoint={`/clients/${id}/${row.status === "archived" ? "restore" : "archive"}`} onClose={() => setArchive(false)} onSaved={() => { setArchive(false); resource.reload(); }} />}
   </>}</ResourceState></div>;

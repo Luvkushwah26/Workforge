@@ -8,6 +8,7 @@ import Modal from "../components/Modal";
 import Avatar from "../components/Avatar";
 import { Field, Input, Select } from "../components/Fields";
 import { formatDate } from "../utils/format";
+import { errorMessage } from "../utils/errors";
 
 const EMPTY_FORM = { name: "", username: "", email: "", role: "member", password: "" };
 
@@ -46,8 +47,9 @@ export default function Team() {
 
   async function handleDelete(id) {
     if (!confirm("Remove this team member? This cannot be undone.")) return;
-    await deleteUser(id);
-    refresh();
+    setError("");
+    try { await deleteUser(id); await refresh(); }
+    catch (err) { setError(errorMessage(err)); }
   }
 
   return (
@@ -62,6 +64,7 @@ export default function Team() {
         }
       />
 
+      {error && !showCreate && <p role="alert" className="mb-4 text-sm text-priority-high">{error}</p>}
       {loading ? (
         <p className="text-ink-muted">Loading team…</p>
       ) : (

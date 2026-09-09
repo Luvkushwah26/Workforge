@@ -2,6 +2,7 @@ from typing import List
 
 from fastapi import APIRouter, Depends, HTTPException, status
 from sqlalchemy.orm import Session
+from sqlalchemy.exc import IntegrityError
 
 from app.auth.dependencies import get_current_user, require_roles
 from app.auth.security import hash_password
@@ -97,4 +98,8 @@ def delete_user(
     if not user:
         raise HTTPException(status_code=404, detail="User not found")
     db.delete(user)
-    db.commit()
+    try:
+        db.commit()
+    except IntegrityError:
+        db.rollback()
+        raise HTTPException(status_code=409, detail="This account has linked records or retained history and cannot be deleted") from None

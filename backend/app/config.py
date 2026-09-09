@@ -5,6 +5,8 @@ Everything environment-specific (secrets, database location, upload limits)
 lives here and is read from a .env file.
 """
 from pydantic_settings import BaseSettings, SettingsConfigDict
+from pydantic import field_validator
+from zoneinfo import ZoneInfo
 
 
 class Settings(BaseSettings):
@@ -22,6 +24,13 @@ class Settings(BaseSettings):
     # --- Uploads ---
     upload_dir: str = "../uploads"
     max_upload_mb: int = 10
+    business_timezone: str = "Asia/Kolkata"
+
+    @field_validator("business_timezone")
+    @classmethod
+    def valid_business_timezone(cls, value):
+        ZoneInfo(value)
+        return value
 
     # --- CORS ---
     # Comma-separated list, e.g. "http://localhost:5173,https://your-app.netlify.app"

@@ -1,6 +1,6 @@
 # WorkForge V2 Progress
 
-Updated: 2026-09-08. **V2 is incomplete. This is an isolated development checkpoint, not deployable release approval.**
+Updated: 2026-09-09. **V2 is incomplete. This is an isolated development checkpoint, not deployable release approval.**
 
 ## Workspace and safety
 
@@ -88,7 +88,7 @@ Seed inspection: 3 roles, 43 permissions, 6 categories, 4 task templates; zero d
 | --- | --- |
 | M4 Clients/CRM | Implemented above. Integrate future module profile tabs in M5/M6; cross-module aggregate reporting/calendar in M8. |
 | M5 Support/documents | Implemented and validated above. Extend document entity registry as M6/M7 resources are added. PHP runtime validation and deployment-side Apache upload access checks remain release/operator checks. |
-| M6 Subscription/finance | Plans/subscriptions/history/renewals, expiry reminders; decimal invoices/items/payments/balances/status/print; expenses/categories/receipts; API/UI/tests. |
+| M6 Subscription/finance | Implemented and validated in the checkpoint below. Cross-module reports/calendar follow in M8. |
 | M7 Team/resources | Optional employee profiles, attendance/check-in/out/corrections/approvals/month summaries, configurable leave types/workflow; knowledge articles/linking, asset register; API/UI/tests. |
 | M8 Shared operations | Permission-filtered bounded calendar/search; SQL aggregate reports and safe CSV; complete business dashboard; general/company/module/integration/security settings; durable due-event jobs for support/CRM/subscription/invoice/leave notifications; tests. |
 | M9 Release readiness | Full requirement audit, PostgreSQL upgrade and drift rehearsal, concurrency/security review, browser/mobile validation, all tests/builds, complete deployment/backup/operator docs. No deployment authorized. |
@@ -110,9 +110,37 @@ Seed inspection: 3 roles, 43 permissions, 6 categories, 4 task templates; zero d
 1. Read AGENTS.md and this file; inspect `git status --short --branch` and `git log -10 --oneline` before touching unfinished work.
 2. Keep the authorized test URL in process environment or local untracked configuration only. Set `WORKFORGE_TEST_AUTHORIZED_TARGET` to the exact disposable `hostname/database` for a remote database. Do not load production configuration.
 3. From backend run `.\.venv\Scripts\python.exe -m pytest -p no:cacheprovider`; from frontend run `npm test`, `npm run lint`, `npm run build`.
-4. The existing development public schema is already at `0005_support_documents`; do **not** adopt/stamp V1 again. Future revisions use `alembic upgrade head` after review.
-5. Current milestone: M5 Support/Documents validated. Next: **M6 Subscriptions/Finance**, then M7–M9. Remaining M2/M3 polish above is still required for release.
+4. The existing development public schema is already at `0006_finance`; do **not** adopt/stamp V1 again or edit applied historical migrations. Future revisions use `alembic upgrade head` after review.
+5. Completed milestone: **M6 Subscriptions/Finance**. Next incomplete milestone: **M7 Team/Resources**, then M8–M9. Remaining M2/M3 polish above is still required for release.
 
-## Active work
+## M6 — validated checkpoint
 
-M4's interrupted checkpoint was inspected, retained and committed as `0b6e75c`; the progress checkpoint is `95982d6`. M5 validation above is complete. M6 models/services/schemas/router/tests were prepared outside the repository while the final M5 suite ran; they are not yet a validated milestone. Continue subscriptions and finance automatically, preserving M5's frozen migration.
+Previous milestone commit: **`ed05409`**, M5 Support/Documents. M4 is `0b6e75c`; its progress checkpoint is `95982d6`. The interrupted M6 changes were inspected and retained. The M6 milestone commit contains this validation entry; use `git log` to identify it.
+
+M6 is implemented and **fully validated against the authorized development PostgreSQL database**:
+
+- Plans, subscription snapshots/lifecycle, renewal history/idempotency/month-end anchor; explicit renewal/grace/auto-renew semantics.
+- Decimal invoices/items, immutable issued values, payments, partial/final balances, request/reference deduplication, row-lock serialization, append-only payment reversals and audit history. No external payment gateway.
+- Expense categories/records/cancellation, shared invoice/expense documents, client finance tabs, invoice editor/print, payments and subscription screens, plan/category settings.
+- `BUSINESS_TIMEZONE` defaults to Asia/Kolkata; `tzdata==2025.2` supports Windows. Financial floats are rejected at input. Monetary JSON remains strings. Linked-account deletion now returns a safe conflict instead of a database error.
+- Authorized public development upgrade **`0005_support_documents -> 0006_finance` passed**. In-memory before/after comparison preserved all values in **38 existing tables**, including document recovery inventory. PK checks passed and FK orphans were zero. V1 counts remain users 3, projects 1, categories 6, tasks 12, comments 0, attachments 0. Re-running upgrade at head did not duplicate nine expense categories. Evidence: `../../../work/v2-m6-db-preservation.json`.
+- Focused M6 PostgreSQL suite: **9 passed, 0 skipped**, 405.92 seconds. Includes simultaneous competing payments, simultaneous retries, duplicate reference across invoices, reversal retention, client-link isolation, plan-price/invoice snapshot preservation, rounding and month-end renewal behavior.
+- Frontend rerun: **11 passed**, lint clean, production build passed. The invoice editor regression verifies retained input and decimal-string payloads; account deletion errors retain the directory and display a conflict. `docs/FINANCE_OPERATIONS.md` documents exact accounting, lifecycle and retry rules.
+- Desktop/mobile browser smoke passed subscription/renewal, invoice issuing, partial/final payment, reversal, expense/receipt/cancellation and client finance tabs, with no page errors or mobile overflow. Invoice print is browser Print / Save PDF, not server generation. The original paid invoice and a 45-line invoice on both A4 and Letter were checked by PDF text extraction and visual inspection of all pages: client/address/email, invoice number/dates, every line/quantity/rate, subtotal/discount/tax/total, paid/status/outstanding and final notes are present and readable. Evidence: `../../../work/v2-m6-browser-smoke.json`, `../../../work/v2-m6-print-inspection.json`.
+- Final accumulated backend suite: **43 passed, 0 failed, 0 skipped**, 927.58 seconds, including the final Unicode reference regression. Redacted output: `../../../work/v2-m6-final-pytest.log`. `alembic current` confirms `0006_finance (head)`; `alembic check` reports no new upgrade operations. Fixes address V1's integer `is_active` in reminder queries, zero paid-balance formatting and case-folded reference expansion; regression assertions were retained.
+- Additional final browser/API checks passed trial/active/suspended/cancelled/expired subscription states, grace/history, rejected Unicode reference retaining form input and zero paid balance, partially paid overdue status, explicit reversal/cancellation retaining original payments/items, and mobile cancellation display. No page errors. Evidence: `../../../work/v2-m6-final-browser.json`.
+- The preceding recovered full run also passed 43 tests in 860.71 seconds. The final run reports 290 deprecation warnings from existing Pydantic class-config, Starlette/AnyIO alias and python-jose `utcnow` use; dependency cleanup remains M9 work. No database test was skipped or weakened.
+
+### Pre-commit validation gate
+
+| Check | Actual result |
+| --- | --- |
+| Revision / migration | `0006_finance`; `0006_finance_add_subscriptions_and_internal_finance.py` |
+| Backend | 43 passed, 0 failed, 0 skipped; 927.58 seconds |
+| Frontend | 11 passed; lint and production build passed |
+| Browser / PDF | Desktop/mobile workflows passed; single-page and 45-line A4/Letter PDF content and all-page visual inspection passed |
+| Preservation | All original values in 38 pre-M6 tables unchanged; V1 counts unchanged; PK/FK checks passed |
+| Migration | M5-to-M6 public upgrade, fresh-to-head, populated V1 adoption-to-head, startup safety, seed no-op and drift checks passed |
+| Financial regressions | Decimal rounding, immutable snapshots, concurrent overpayment/retry/reference protection, retained reversals, restored balance/status, month-end anchor, authorization and failed form retention passed |
+
+Next exact step: continue M7 with employee profiles separate from users, attendance/corrections, leave workflow, knowledge articles/support links and assets using shared documents. M6 requires no further schema reset, adoption or reimplementation. No production action occurred.

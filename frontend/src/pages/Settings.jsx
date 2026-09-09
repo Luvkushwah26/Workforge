@@ -5,6 +5,7 @@ import { Field, Select } from "../components/Fields";
 import { errorMessage } from "../utils/errors";
 import ProductCatalog from "../components/ProductCatalog";
 import CatalogSettings from "../components/CatalogSettings";
+import { planFields } from "../utils/financeFields";
 
 export default function Settings() {
   const { preferences, savePreferences, can } = useAuth();
@@ -24,5 +25,5 @@ export default function Settings() {
       <Field label="Accent"><Select disabled={saving} value={preferences.accent} onChange={(e) => change("accent", e.target.value)}>{["blue", "purple", "green", "orange", "rose"].map((color) => <option key={color} value={color}>{color[0].toUpperCase() + color.slice(1)}</option>)}</Select></Field>
       <label className="flex gap-3 text-sm"><input type="checkbox" disabled={saving} checked={preferences.notifications_enabled} onChange={(e) => change("notifications_enabled", e.target.checked)} /> Enable in-app notifications</label>
       <p className="text-sm text-ink-muted">Preferences are saved to your account.</p>
-    </section>{can("settings.manage") && <><ProductCatalog /><CatalogSettings title="Support Category" endpoint="/support/categories" fields={[{ key: "name", label: "Name", required: true, maxLength: 100 }, { key: "sla_hours", label: "Normal-priority SLA (hours)", type: "number", min: 1, default: 24, required: true }, { key: "is_active", label: "Active", type: "checkbox", default: true }]} /></>}{can("documents.manage") && <CatalogSettings title="Document Category" endpoint="/document-categories" fields={[{ key: "name", label: "Name", required: true, maxLength: 100 }]} />}</div>;
+    </section>{can("settings.manage") && <><ProductCatalog /><CatalogSettings title="Support Category" endpoint="/support/categories" fields={[{ key: "name", label: "Name", required: true, maxLength: 100 }, { key: "sla_hours", label: "Normal-priority SLA (hours)", type: "number", min: 1, default: 24, required: true }, { key: "is_active", label: "Active", type: "checkbox", default: true }]} /></>}{can("documents.manage") && <CatalogSettings title="Document Category" endpoint="/document-categories" fields={[{ key: "name", label: "Name", required: true, maxLength: 100 }]} />}{can("subscriptions.manage") && <CatalogSettings title="Subscription Plan" endpoint="/plans" fields={planFields} />}{can("expenses.manage") && <CatalogSettings title="Expense Category" endpoint="/expense-categories" fields={[{ key: "name", label: "Name", required: true, maxLength: 120 }, { key: "is_active", label: "Active", type: "checkbox", default: true }]} />}</div>;
 }

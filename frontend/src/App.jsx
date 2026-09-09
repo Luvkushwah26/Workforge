@@ -21,6 +21,8 @@ import Support from "./pages/Support";
 import SupportDetail from "./pages/SupportDetail";
 import Documents from "./pages/Documents";
 import DocumentDetail from "./pages/DocumentDetail";
+import FinanceList from "./pages/FinanceList";
+import FinanceDetail from "./pages/FinanceDetail";
 
 export default function App() {
   return (
@@ -45,6 +47,8 @@ export default function App() {
           <Route path="/support/:id" element={<SupportDetail />} />
           <Route path="/documents" element={<Documents />} />
           <Route path="/documents/:id" element={<DocumentDetail />} />
+          {["subscriptions", "invoices", "payments", "expenses"].map((kind) => <Route key={kind} path={`/${kind}`} element={<FinanceList key={kind} kind={kind} />} />)}
+          {["subscriptions", "invoices", "payments", "expenses"].map((kind) => <Route key={`${kind}-detail`} path={`/${kind}/:id`} element={<FinanceDetail key={kind} kind={kind} />} />)}
           <Route path="/crm/leads/:id" element={<CRMDetail key="lead" kind="leads" />} />
           <Route path="/crm/opportunities/:id" element={<CRMDetail key="opportunity" kind="opportunities" />} />
 

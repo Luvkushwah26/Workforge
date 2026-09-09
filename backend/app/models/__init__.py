@@ -12,6 +12,7 @@ from app.models import platform  # noqa: F401
 from app.models import task_v2  # noqa: F401
 from app.models import customers  # noqa: F401
 from app.models import support, documents  # noqa: F401
+from app.models import finance  # noqa: F401
 
 __all__ = [
     "User",
