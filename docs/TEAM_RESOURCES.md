@@ -22,7 +22,7 @@ Corrections contain the requested date/times/status, reason, requester and revie
 
 Leave types are configurable and can be deactivated. Requests cover 1–366 inclusive calendar days. Pending and approved requests cannot overlap for the same employee, including concurrent submissions. Rejected/cancelled requests retain history and allow replacement requests.
 
-Another leave manager reviews requests and provides a note. Approval rechecks employment eligibility. Employees can cancel pending requests and future approved leave; a manager must cancel approved leave that has started. Reviews and cancellation retain attribution, activity and notifications. Approved dates feed the attendance calendar and are ready for M8's shared calendar.
+Another leave manager reviews requests and provides a note. Approval rechecks employment eligibility. Employees can cancel pending requests and future approved leave; a manager must cancel approved leave that has started. Reviews and cancellation retain attribution, activity and notifications. Approved dates feed the attendance and shared calendars; self/manager visibility remains enforced. Employee profiles link their attendance, leave, assigned tasks and authorized documents.
 
 ## Knowledge and support
 

@@ -20,6 +20,10 @@ An already-versioned database must use normal upgrades; the adoption command ref
 
 ## Future upgrades
 
+The current M8 development chain is `0007_team_resources -> 0008_operations -> 0008_company_settings`. The first M8 revision adds operational run/receipt tables and query indexes; the second adds report indexes and a nullable invoice issuer snapshot. Null snapshots intentionally retain the historical issuer on existing invoices. Do not edit either applied revision or stamp over an unexpected revision. Normal `alembic upgrade head` preserves the existing tables and all original column values.
+
+The development upgrade was checked by comparing primary keys and in-memory fingerprints of every original column before/after, plus row counts and foreign-key sanity. Only counts/booleans are recorded as evidence; do not put copied client/user/task content in migration logs. Keep attachments, storage recovery inventory and files together throughout backup/rehearsal.
+
 Create revisions with `alembic revision --autogenerate -m "Describe change"` against development only. Review generated SQL, enum handling, data backfills, constraints and downgrade behavior; do not silently accept DROP operations. Keep historical revisions immutable and independent of evolving app models. Test fresh upgrades, populated upgrades, and `alembic check` before release.
 
 ## Test database

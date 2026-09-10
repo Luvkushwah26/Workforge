@@ -111,7 +111,7 @@ Seed inspection: 3 roles, 43 permissions, 6 categories, 4 task templates; zero d
 2. Keep the authorized test URL in process environment or local untracked configuration only. Set `WORKFORGE_TEST_AUTHORIZED_TARGET` to the exact disposable `hostname/database` for a remote database. Do not load production configuration.
 3. From backend run `.\.venv\Scripts\python.exe -m pytest -p no:cacheprovider`; from frontend run `npm test`, `npm run lint`, `npm run build`.
 4. The existing development public schema is already at `0008_company_settings`; do **not** adopt/stamp V1 again or edit applied historical migrations. Future revisions use `alembic upgrade head` after review.
-5. Completed milestone: **M7 Team/Resources**. Active milestone: **M8 Shared Operations**, then M9. Read the latest checkpoint below for pending validation and remaining release polish.
+5. Completed milestone: **M8 Shared Operations**. Active milestone: **M9 Release Readiness**. Historical checkpoint notes below describe their state at the time; the final M8 gate supersedes their pending validation items.
 
 ## M6 — validated checkpoint
 
@@ -218,3 +218,27 @@ Reports/dashboard committed as **`3844136`**. Current uncommitted work adds cent
 Submodule checkpoint update: complete frontend gate passed **23 tests**, clean lint and production build. Settings/jobs, live role grant/revocation with the same JWT, employee-task/subscription-invoice links, issuer display, and desktop/mobile smoke passed. Final search/calendar smoke passed once after integration changes. The explicit worker ran only in the owned synthetic browser schema. Final read-only PostgreSQL **18.6** integrity check passed across **59 tables** with pre-upgrade counts unchanged. `git diff --check` and a scan of all 246 tracked/new source files passed; no local connection/signing secret, Neon credential pattern or tracked `.env` was found. Applied migrations were not edited. This stable settings/worker submodule is checkpointed while the full accumulated backend gate continues; M8 is not yet declared complete.
 
 Next exact step: inspect the running full gate and browser results, fix genuine failures with focused regressions, finish the M8 validation record/commit, then begin the M9 requirement audit. Scheduler/settings semantics are documented in `SCHEDULER.md` and `SETTINGS.md`. No production schedule, database access or deployment occurred.
+
+## M8 COMPLETE — recovered final gate, 2026-09-10
+
+Committed implementation checkpoints: **`ecb5afb`** search/calendar, **`3844136`** reports/dashboard, **`b32365f`** settings/worker/cross-module links. The interrupted backend process completed; its complete redacted summary was recovered rather than rerunning the suite unnecessarily.
+
+| Check | Final evidence |
+| --- | --- |
+| Backend | **66 passed, 0 failed, 0 skipped**, 1892.58 seconds; `../../../work/v2-m8-full-pytest.log` |
+| Warnings | 489 dependency deprecations: Pydantic class Config, Starlette/AnyIO alias, python-jose UTC clock. Review during M9; no hidden test failures. |
+| Frontend | **23 passed** in 14 files; lint and production build passed. No application changes after this gate. |
+| Browser | Desktop/mobile search, calendar, all nine reports/CSV, dashboard partial recovery, settings, worker notifications, live role grants/revocation and cross-module links passed. |
+| Database | PostgreSQL 18.6; `alembic current` and sole `heads` result **`0008_company_settings`**. Final `alembic check`: no new upgrade operations. |
+| Migration paths | Full suite passed fresh -> head, populated V1 validation/adoption -> head, legacy attachment retention, M6 -> M7 -> head, startup at head/outdated rejection and seed no-op checks. |
+| Preservation | M7 -> operations retained all original values in 57 tables; operations -> settings retained all original values in 59 tables. Final read-only recheck: PK/FK integrity across 59 tables passed, original counts unchanged. V1 counts: 3/1/6/12/0/0 for users/projects/categories/tasks/comments/attachments. |
+
+`alembic history --verbose` and the actual revision declarations confirm this single chain:
+`0001_v1` (parent None) -> `0002_platform` -> `0003_task_v2` -> `0004_customers_crm` -> `0005_support_documents` -> `0006_finance` -> `0007_team_resources` -> `0008_operations` -> `0008_company_settings`.
+Each arrow is the next revision's `down_revision`. The two filenames starting with `0008_` do not form separate branches. Neither applied file was renamed or rewritten.
+
+Final preservation recheck log: `../../../work/v2-m8-final-integrity-recheck.log`; drift: `../../../work/v2-m8-final-drift.log`. The first reconnection was denied by the new session's network sandbox; after granting development-only network access, all read-only checks passed. No data reset, production connection, production job, push or deployment occurred.
+
+Known limits remain documented: in-app channels only; prefix search; bounded calendar/report ranges; currency separation without exchange conversion; one explicit scheduler command requiring later operator configuration. PHP runtime verification, final dependency/security audit, legacy UI polish and complete release documentation belong to M9.
+
+**Next exact step: M9 requirement-by-requirement audit in `docs/V2_FINAL_AUDIT.md`, then fix confirmed gaps and run the final release gate.** Preserve all M1–M8 checkpoints.
