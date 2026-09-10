@@ -194,6 +194,8 @@ def issue_invoice(invoice_id: int, db: Session = Depends(get_db), user: User = D
         raise HTTPException(409, "Cancelled invoices cannot be issued")
     if row.state == "draft":
         editable_client(db, row.client_id)
+        from app.services.settings import company_settings
+        row.issuer_snapshot = company_settings(db)
         row.state = "issued"
         activity(db, user, "invoice", row.id, "issued")
         audit(db, user, "invoice.issued", "invoice", row.id)

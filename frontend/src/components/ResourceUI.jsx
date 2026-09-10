@@ -52,7 +52,7 @@ export function RecordForm({ title, fields, initial = {}, endpoint, method = "po
       const payload = { ...extra };
       for (const field of fields) {
       const value = values[field.key];
-      payload[field.key] = field.type === "tags" ? value.split(",").map((v) => v.trim()).filter(Boolean) : field.type === "metadata" ? JSON.parse(value || "{}") : value === "" ? null : field.type === "reference" || field.type === "number" ? Number(value) : field.type === "datetime-local" ? new Date(value).toISOString() : value;
+      payload[field.key] = field.type === "tags" ? value.split(",").map((v) => v.trim()).filter(Boolean) : field.type === "metadata" ? JSON.parse(value || "{}") : value === "" ? field.emptyValue ?? null : field.type === "reference" || field.type === "number" ? Number(value) : field.type === "datetime-local" ? new Date(value).toISOString() : value;
       }
       const confirmation = confirmSave?.(payload);
       if (confirmation && !window.confirm(confirmation)) return;

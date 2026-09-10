@@ -11,8 +11,49 @@ from app.services.operations import calendar_events, global_search
 from app.services.reports import REPORT_PERMISSIONS, report, report_csv
 from app.services.business_dashboard import business_dashboard
 from app.services.events import audit
+from app.auth.permissions import require_permission
+from app.schemas.operations import CompanySettings, ReminderSettings
+from app.services.settings import company_settings, reminder_settings, save_setting
+from app.models.operations import JobRun
+from app.services.customers import page
 
 router = APIRouter(tags=["shared operations"])
+
+
+@router.get("/settings/company", response_model=CompanySettings)
+def company(db: Session = Depends(get_db), user: User = Depends(require_permission("settings.manage"))):
+    return company_settings(db)
+
+
+@router.put("/settings/company", response_model=CompanySettings)
+def update_company(payload: CompanySettings, db: Session = Depends(get_db), user: User = Depends(require_permission("settings.manage"))):
+    result = save_setting(db, user, "company", payload)
+    db.commit()
+    return result
+
+
+@router.get("/settings/reminders", response_model=ReminderSettings)
+def reminders(db: Session = Depends(get_db), user: User = Depends(require_permission("settings.manage"))):
+    return reminder_settings(db)
+
+
+@router.put("/settings/reminders", response_model=ReminderSettings)
+def update_reminders(payload: ReminderSettings, db: Session = Depends(get_db), user: User = Depends(require_permission("settings.manage"))):
+    result = save_setting(db, user, "operations.reminders", payload)
+    db.commit()
+    return result
+
+
+@router.get("/settings/system")
+def system_settings(user: User = Depends(require_permission("settings.manage"))):
+    from app.config import settings
+    return {"business_timezone": settings.business_timezone, "uploads": "Authenticated downloads only", "integration_auth": "Per-client revocable credentials",
+        "schema_management": "Alembic migrations", "scheduler": "python run_jobs.py --limit 25", "channels": ["in_app"]}
+
+
+@router.get("/operations/jobs")
+def job_history(offset: int = Query(0, ge=0, le=10000), limit: int = Query(25, ge=1, le=100), db: Session = Depends(get_db), user: User = Depends(require_permission("settings.manage"))):
+    return page(db, select(JobRun).order_by(JobRun.id.desc()), offset, limit)
 
 
 @router.get("/reports")
@@ -39,10 +80,10 @@ def business_overview(db: Session = Depends(get_db), user: User = Depends(get_cu
 
 
 @router.get("/operations/context")
-def context(user: User = Depends(get_current_user)):
+def context(db: Session = Depends(get_db), user: User = Depends(get_current_user)):
     from app.config import settings
     from app.utils.business_time import business_today
-    return {"timezone": settings.business_timezone, "business_date": business_today()}
+    return {"timezone": settings.business_timezone, "business_date": business_today(), "default_currency": company_settings(db)["default_currency"]}
 
 
 @router.get("/search")

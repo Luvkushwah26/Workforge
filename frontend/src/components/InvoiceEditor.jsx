@@ -8,8 +8,8 @@ import { errorMessage } from "../utils/errors";
 
 const blankItem = () => ({ description: "", quantity: "1", unit_price: "0.00" });
 
-export default function InvoiceEditor({ initial = {}, clientId, onSaved, onClose }) {
-  const [values, setValues] = useState(() => ({ client_id: initial.client_id || clientId || "", subscription_id: initial.subscription_id || "", issue_date: initial.issue_date || new Date().toLocaleDateString("en-CA"), due_date: initial.due_date || "", currency: initial.currency || "INR", discount: initial.discount || "0.00", tax_rate: initial.tax_rate || "0.00", notes: initial.notes || "" }));
+export default function InvoiceEditor({ initial = {}, clientId, defaultCurrency = "INR", onSaved, onClose }) {
+  const [values, setValues] = useState(() => ({ client_id: initial.client_id || clientId || "", subscription_id: initial.subscription_id || "", issue_date: initial.issue_date || new Date().toLocaleDateString("en-CA"), due_date: initial.due_date || "", currency: initial.currency || defaultCurrency, discount: initial.discount || "0.00", tax_rate: initial.tax_rate || "0.00", notes: initial.notes || "" }));
   const [items, setItems] = useState(() => initial.items?.map(({ description, quantity, unit_price }) => ({ description, quantity, unit_price })) || [blankItem()]);
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);

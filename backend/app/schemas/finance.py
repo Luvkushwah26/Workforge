@@ -153,6 +153,7 @@ class InvoiceOut(InputModel):
     state: str
     notes: str | None
     client_snapshot: dict
+    issuer_snapshot: dict | None
     items: list[ItemOut]
     created_at: datetime
     updated_at: datetime

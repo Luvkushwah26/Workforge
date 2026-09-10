@@ -1,6 +1,6 @@
 # WorkForge V2 Progress
 
-Updated: 2026-09-09. **V2 is incomplete. This is an isolated development checkpoint, not deployable release approval.**
+Updated: 2026-09-10. **V2 is incomplete. This is an isolated development checkpoint, not deployable release approval.**
 
 ## Workspace and safety
 
@@ -110,8 +110,8 @@ Seed inspection: 3 roles, 43 permissions, 6 categories, 4 task templates; zero d
 1. Read AGENTS.md and this file; inspect `git status --short --branch` and `git log -10 --oneline` before touching unfinished work.
 2. Keep the authorized test URL in process environment or local untracked configuration only. Set `WORKFORGE_TEST_AUTHORIZED_TARGET` to the exact disposable `hostname/database` for a remote database. Do not load production configuration.
 3. From backend run `.\.venv\Scripts\python.exe -m pytest -p no:cacheprovider`; from frontend run `npm test`, `npm run lint`, `npm run build`.
-4. The existing development public schema is already at `0006_finance`; do **not** adopt/stamp V1 again or edit applied historical migrations. Future revisions use `alembic upgrade head` after review.
-5. Completed milestone: **M6 Subscriptions/Finance**. Next incomplete milestone: **M7 Team/Resources**, then M8–M9. Remaining M2/M3 polish above is still required for release.
+4. The existing development public schema is already at `0008_company_settings`; do **not** adopt/stamp V1 again or edit applied historical migrations. Future revisions use `alembic upgrade head` after review.
+5. Completed milestone: **M7 Team/Resources**. Active milestone: **M8 Shared Operations**, then M9. Read the latest checkpoint below for pending validation and remaining release polish.
 
 ## M6 — validated checkpoint
 
@@ -204,3 +204,17 @@ Search/calendar checkpoint is **`ecb5afb`**. Read-only `alembic current` confirm
 - No new schema change in this submodule; the 57-table preservation evidence remains applicable. Full accumulated suites and the final M8 migration/browser gate are still pending; these focused passes do not declare M8 complete.
 
 Next exact work: centralized typed company/reminder settings and role editing, unified durable jobs, cross-module links, then the full M8 gate. Initial uncommitted typed settings files may accompany this checkpoint; inspect Git status before continuing. No production action occurred.
+
+### Active final M8 validation
+
+Reports/dashboard committed as **`3844136`**. Current uncommitted work adds centralized settings, custom-role editing/assignment UI with live permission refresh, company issuer snapshots, the unified worker/run history and employee/subscription/invoice/calendar links.
+
+- Public development migration **`0008_operations -> 0008_company_settings` passed**: all original values in **59 pre-existing tables** retained, PK/FK checks passed, V1 counts still 3 users / 1 project / 6 categories / 12 tasks / 0 comments / 0 attachments. No-op seed counts passed. Evidence: `../../../work/v2-m8-settings-db-preservation.json`. Both applied M8 revisions are immutable. `alembic check` passed with no new operations.
+- Focused settings/jobs backend: **4 passed**, 0 failed/skipped, 216.51 seconds. Additional invalid-recurrence isolation regression: **1 passed**, 90.66 seconds. Covers current-permission recipients, once-per-due-event receipts, bounded backlog progress, competing runners, persisted failure with rolled-back work, issued issuer-history retention and same-JWT custom-role revocation.
+- Focused frontend: **5 passed** across company/role editing, search/calendar interaction and retained invoice input. Lint/build passed before the last cross-link/default refinements; complete frontend checks are now running.
+- Actual worker smoke in the owned synthetic browser schema: first run completed with 3 events / 4 notifications; immediate repeat completed with 0 events / 0 notifications. Public development domain rows were not processed by this worker.
+- Full accumulated backend suite is running, redacted output `../../../work/v2-m8-full-pytest.log`. Full frontend/lint/build logs use `v2-m8-full-*`; Settings/jobs browser checks are running. Do not claim final M8 complete until these results and final browser/preservation checks are recorded.
+
+Submodule checkpoint update: complete frontend gate passed **23 tests**, clean lint and production build. Settings/jobs, live role grant/revocation with the same JWT, employee-task/subscription-invoice links, issuer display, and desktop/mobile smoke passed. Final search/calendar smoke passed once after integration changes. The explicit worker ran only in the owned synthetic browser schema. Final read-only PostgreSQL **18.6** integrity check passed across **59 tables** with pre-upgrade counts unchanged. `git diff --check` and a scan of all 246 tracked/new source files passed; no local connection/signing secret, Neon credential pattern or tracked `.env` was found. Applied migrations were not edited. This stable settings/worker submodule is checkpointed while the full accumulated backend gate continues; M8 is not yet declared complete.
+
+Next exact step: inspect the running full gate and browser results, fix genuine failures with focused regressions, finish the M8 validation record/commit, then begin the M9 requirement audit. Scheduler/settings semantics are documented in `SCHEDULER.md` and `SETTINGS.md`. No production schedule, database access or deployment occurred.

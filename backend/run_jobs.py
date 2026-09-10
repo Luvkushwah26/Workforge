@@ -1,20 +1,20 @@
 """Explicit scheduled worker. Never invoked by application startup."""
 from app.database import SessionLocal, engine
-from app.services.recurrence import generate_due_tasks
-from app.services.customers import notify_due_followups
-from app.services.finance import notify_due_finance
+import argparse
+import json
+from app.services.jobs import run_jobs
 from app.utils.migrations import require_schema_current
 
 
 def main():
+    parser = argparse.ArgumentParser(description="Process bounded WorkForge recurrence and due reminders")
+    parser.add_argument("--limit", type=int, choices=range(1, 101), default=25, metavar="1-100")
+    args = parser.parse_args()
     require_schema_current(engine)
-    with SessionLocal.begin() as db:
-        count = generate_due_tasks(db)
-        followups = notify_due_followups(db)
-        finance = notify_due_finance(db)
-    print(f"Created {count} recurring task occurrences")
-    print(f"Processed {followups} due CRM reminders")
-    print(f"Processed {finance} due subscription/invoice reminders")
+    result = run_jobs(SessionLocal, limit=args.limit)
+    print(json.dumps(result))
+    if result["status"] == "failed":
+        raise SystemExit(1)
 
 
 if __name__ == "__main__":

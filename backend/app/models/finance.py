@@ -80,6 +80,7 @@ class Invoice(Timestamps, Base):
     state = Column(String(20), nullable=False, default="draft")
     notes = Column(Text)
     client_snapshot = Column(JSON, nullable=False, default=dict)
+    issuer_snapshot = Column(JSON)
     created_by = Column(Integer, ForeignKey("users.id"), nullable=False)
     overdue_notified_for = Column(Date)
     items = relationship("InvoiceItem", cascade="all, delete-orphan", lazy="selectin", order_by="InvoiceItem.position")

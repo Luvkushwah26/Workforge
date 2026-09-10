@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Link } from "react-router-dom";
+import { Link, useSearchParams } from "react-router-dom";
 import { useResource } from "../hooks/useResource";
 import { calendarModules, calendarRange, dateOffset, datesBetween, eventOnDay } from "../utils/calendar";
 import { entityUrl } from "../utils/entities";
@@ -9,7 +9,11 @@ import { Input, Select } from "../components/Fields";
 import { Pagination, ResourceState } from "../components/ResourceUI";
 
 export default function Calendar() {
-  const context = useResource("/operations/context"); const [chosen, setChosen] = useState(""); const [view, setView] = useState("month"); const [kind, setKind] = useState(""); const [offset, setOffset] = useState(0);
+  const [params] = useSearchParams();
+  const requestedDate = params.get("date") || "";
+  const parsedDate = new Date(`${requestedDate}T12:00:00Z`);
+  const initialDate = /^\d{4}-\d{2}-\d{2}$/.test(requestedDate) && !Number.isNaN(parsedDate.getTime()) && parsedDate.toISOString().startsWith(requestedDate) ? requestedDate : "";
+  const context = useResource("/operations/context"); const [chosen, setChosen] = useState(initialDate); const [view, setView] = useState("month"); const [kind, setKind] = useState(params.get("kind") in calendarModules ? params.get("kind") : ""); const [offset, setOffset] = useState(0);
   const anchor = chosen || context.data?.business_date;
   const range = anchor ? calendarRange(anchor, view) : null;
   const resource = useResource(range ? "/calendar" : null, { ...range, ...(kind ? { kind } : {}), offset, limit: 100 });

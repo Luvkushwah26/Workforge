@@ -14,14 +14,30 @@ export function AuthProvider({ children }) {
   const userId = user?.id;
 
   useEffect(() => {
+    if (!userId) return;
+    let active = true; let version = 0;
+    const refresh = async () => {
+      const request = ++version;
+      try { const response = await api.get("/auth/permissions"); if (active && request === version) setPermissions(response.data); }
+      catch { if (active && request === version) setPermissions([]); }
+    };
+    const visible = () => { if (document.visibilityState === "visible") refresh(); };
+    window.addEventListener("focus", refresh);
+    window.addEventListener("workforge-permissions-changed", refresh);
+    document.addEventListener("visibilitychange", visible);
+    refresh();
+    const interval = setInterval(visible, 60000);
+    return () => { active = false; clearInterval(interval); window.removeEventListener("focus", refresh); window.removeEventListener("workforge-permissions-changed", refresh); document.removeEventListener("visibilitychange", visible); };
+  }, [userId]);
+
+  useEffect(() => {
     if (!userId) { setPermissions([]); return; }
     let active = true;
-    Promise.all([api.get("/auth/permissions"), api.get("/preferences")]).then(([perms, prefs]) => {
+    api.get("/preferences").then((prefs) => {
       if (!active) return;
-      setPermissions(perms.data);
       setPreferences(prefs.data);
       applyTheme(prefs.data, userId);
-    }).catch(() => { if (active) setPermissions([]); });
+    }).catch(() => { /* Keep the immediate local theme if preference refresh fails. */ });
     return () => { active = false; };
   }, [userId]);
 

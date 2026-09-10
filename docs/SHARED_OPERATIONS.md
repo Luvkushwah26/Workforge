@@ -26,6 +26,12 @@ Each report distinguishes current snapshots from period activity. Invoice totals
 
 `GET /dashboard/business` is additive; the V1 `/dashboard/` contract remains available. Widgets use SQL aggregates and eight-item task/activity projections. Finance/customer/team widgets require their domain permissions; team availability requires management access. Private activity uses the existing entity filters. Database failures within a widget group return a safe group error while other groups remain usable, with retry controls; raw exceptions and query parameters are never sent to the browser.
 
-## Migration and remaining M8 integration
+## Settings, scheduling and linked records
 
-`0008_operations` adds search/calendar query indexes and durable operational run/receipt tables. It preserves all existing row values. Run history/due-event dispatch and centralized configuration are the next M8 submodules; see `V2_PROGRESS.md` for their actual implementation state. No scheduler is configured in production by this development effort.
+Settings uses typed company/reminder configuration and existing module catalogs. Custom-role editing and user assignments preserve compatibility roles. See [SETTINGS.md](SETTINGS.md) and [SCHEDULER.md](SCHEDULER.md) for permissions, issuer snapshots, live permission refresh, durable run history and the single scheduled entry point.
+
+Employee profiles link attendance, leave, assigned tasks and authorized documents. Subscription profiles include their bounded invoice list; invoices link back to their client/subscription and show payments. Assets link their renewal calendar. Existing client, CRM and support sections use original relationships and paginated APIs; no duplicate display records are created.
+
+## Migrations
+
+`0008_operations` adds search/calendar query indexes and durable operational run/receipt tables. `0008_company_settings` adds a nullable historical issuer snapshot and report indexes. Both preserve existing row values. See `V2_PROGRESS.md` for actual validation state. No scheduler is configured in production by this development effort.

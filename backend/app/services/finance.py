@@ -153,6 +153,8 @@ def write_invoice(db, user, payload, row=None):
         setattr(row, key, value)
     row.items = [InvoiceItem(**line) for line in lines]
     row.client_snapshot = {key: getattr(customer, key) for key in ("code", "name", "legal_name", "email", "address", "city", "state", "postal_code")}
+    from app.services.settings import company_settings
+    row.issuer_snapshot = company_settings(db)
     db.flush()
     activity(db, user, "invoice", row.id, action, total=str(row.total), currency=row.currency, client_id=row.client_id)
     audit(db, user, f"invoice.{action}", "invoice", row.id, before=before, after=payload.model_dump(mode="json"), total=str(row.total), currency=row.currency)

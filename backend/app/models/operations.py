@@ -8,6 +8,7 @@ from app.models.project import Project
 from app.models.resources import KnowledgeArticle
 from app.models.support import SupportTicket
 from app.models.task import Task
+from app.models.platform import ActivityLog
 from app.models.team import Employee
 from app.models.user import User
 
@@ -45,3 +46,9 @@ Index("ix_task_status_deadline", Task.status, Task.deadline)
 Index("ix_task_deadline", Task.deadline)
 Index("ix_task_assignee_status", Task.assigned_to, Task.status)
 Index("ix_task_created_at", Task.created_at)
+Index("ix_invoice_issue_date", Invoice.issue_date)
+Index("ix_support_created_at", SupportTicket.created_at)
+Index("ix_support_resolved_at", SupportTicket.resolved_at)
+Index("ix_client_created_at", Client.created_at)
+Index("ix_lead_created_at", Lead.created_at)
+Index("ix_activity_entity_action_created", ActivityLog.entity_type, ActivityLog.action, ActivityLog.created_at)

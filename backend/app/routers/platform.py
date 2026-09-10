@@ -1,5 +1,6 @@
 from fastapi import APIRouter, Depends, HTTPException, Query
 from sqlalchemy import func, or_, select
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from app.auth.dependencies import get_current_user
@@ -121,7 +122,11 @@ def create_role(payload: RoleInput, db: Session = Depends(get_db), user: User = 
         raise HTTPException(422, "Unknown permission")
     row = Role(name=payload.name, description=payload.description)
     db.add(row)
-    db.flush()
+    try:
+        db.flush()
+    except IntegrityError:
+        db.rollback()
+        raise HTTPException(409, "Role name already exists") from None
     for permission in permissions:
         db.add(RolePermission(role_id=row.id, permission_id=permission.id))
     audit(db, user, "role.created", "role", row.id, permissions=payload.permissions)
@@ -131,7 +136,7 @@ def create_role(payload: RoleInput, db: Session = Depends(get_db), user: User = 
 
 @router.put("/users/{user_id}/roles")
 def assign_roles(user_id: int, payload: RoleAssignments, db: Session = Depends(get_db), user: User = Depends(require_permission("settings.manage"))):
-    if not db.get(User, user_id):
+    if not db.scalar(select(User).where(User.id == user_id).with_for_update()):
         raise HTTPException(404, "User not found")
     ids = set(payload.role_ids)
     if len(db.scalars(select(Role.id).where(Role.id.in_(ids))).all()) != len(ids):
@@ -142,3 +147,37 @@ def assign_roles(user_id: int, payload: RoleAssignments, db: Session = Depends(g
     audit(db, user, "roles.assigned", "user", user_id, role_ids=sorted(ids))
     db.commit()
     return {"ok": True}
+
+
+@router.get("/users/{user_id}/roles")
+def assigned_roles(user_id: int, db: Session = Depends(get_db), user: User = Depends(require_permission("settings.manage"))):
+    target = db.get(User, user_id)
+    if not target:
+        raise HTTPException(404, "User not found")
+    return {"user_id": target.id, "name": target.name, "legacy_role": target.role.value,
+        "role_ids": list(db.scalars(select(UserRoleAssignment.role_id).where(UserRoleAssignment.user_id == target.id)))}
+
+
+@router.put("/roles/{role_id}")
+def edit_role(role_id: int, payload: RoleInput, db: Session = Depends(get_db), user: User = Depends(require_permission("settings.manage"))):
+    role = db.scalar(select(Role).where(Role.id == role_id).with_for_update())
+    if not role:
+        raise HTTPException(404, "Role not found")
+    if role.is_system:
+        raise HTTPException(409, "Default compatibility roles are fixed; edit an additional custom role")
+    permissions = list(db.scalars(select(Permission).where(Permission.code.in_(payload.permissions))))
+    if len(permissions) != len(set(payload.permissions)):
+        raise HTTPException(422, "Unknown permission")
+    if db.scalar(select(Role.id).where(Role.id != role_id, Role.name == payload.name)):
+        raise HTTPException(409, "Role name already exists")
+    before = list(db.scalars(select(Permission.code).join(RolePermission).where(RolePermission.role_id == role_id)))
+    role.name, role.description = payload.name, payload.description
+    db.query(RolePermission).filter(RolePermission.role_id == role_id).delete()
+    db.add_all([RolePermission(role_id=role_id, permission_id=permission.id) for permission in permissions])
+    audit(db, user, "role.updated", "role", role.id, before=before, after=sorted(set(payload.permissions)))
+    try:
+        db.commit()
+    except IntegrityError:
+        db.rollback()
+        raise HTTPException(409, "Role changed concurrently; refresh and retry") from None
+    return {"id": role.id, "name": role.name}
