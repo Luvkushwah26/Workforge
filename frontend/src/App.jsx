@@ -31,6 +31,7 @@ import LeaveDetail from "./pages/LeaveDetail";
 import Calendar from "./pages/Calendar";
 import Search from "./pages/Search";
 import DirectoryProfile from "./pages/DirectoryProfile";
+import Reports from "./pages/Reports";
 
 export default function App() {
   return (
@@ -50,6 +51,7 @@ export default function App() {
           <Route path="/activity" element={<Activity />} />
           <Route path="/attendance" element={<Attendance />} />
           <Route path="/calendar" element={<Calendar />} />
+          <Route path="/reports" element={<Reports />} />
           <Route path="/search" element={<Search />} />
           <Route path="/directory/:id" element={<DirectoryProfile />} />
           <Route path="/leave" element={<Leave />} />

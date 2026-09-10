@@ -24,6 +24,7 @@ const NAV_ITEMS = [
   { to: "/knowledge", label: "Knowledge Base", icon: FolderKanban, group: "RESOURCES", permission: "knowledge.view" },
   { to: "/assets", label: "Assets", icon: FolderKanban, group: "RESOURCES", permission: "assets.view" },
   { to: "/activity", label: "Activity", icon: ListChecks, group: "INSIGHTS" },
+  { to: "/reports", label: "Reports", icon: ListChecks, group: "INSIGHTS", permission: "reports.view" },
   { to: "/notifications", label: "Notifications", icon: ListChecks, group: "SYSTEM" },
   { to: "/settings", label: "Settings", icon: Tags, group: "SYSTEM" },
 ];

@@ -192,3 +192,15 @@ Defaults: global search uses escaped case-insensitive prefixes (minimum two char
 - Durable job-run and due-event receipt tables are established for the upcoming worker; dispatch and job observability are still pending. Reports/CSV, business dashboard, centralized settings, remaining cross-module links and the final M8 validation gate remain required.
 
 Next exact step: implement SQL aggregate reports and permission-filtered CSV/dashboard, then centralized settings and the unified operational worker. A later additive migration may be needed for company invoice snapshots/query indexes; do not modify applied `0008_operations`.
+
+### M8 submodule checkpoint: reports and business dashboard
+
+Search/calendar checkpoint is **`ecb5afb`**. Read-only `alembic current` confirms **`0008_operations (head)`**; `alembic check` passed with no new upgrade operations. The explicit M6 -> M7 preservation/no-op regression also passed (1 test, 79.84 seconds).
+
+- Nine SQL report modules now cover tasks, support, clients, CRM, subscriptions, finance, expenses, attendance and leave. UI has bounded date filters, cards/tables, empty/loading/error states and audited CSV export. Decimal strings and currency separation are retained; current balance versus date-period semantics are explicit. Private HR fields and unauthorized client names are excluded.
+- Additive business-dashboard API and responsive screen replace the task-only landing experience while preserving `/dashboard/`. Role-aware widgets use aggregates, small task/activity projections and existing privacy rules. Per-group database failures roll back to a savepoint and return a safe widget error; other groups continue rendering.
+- Focused report/permission backend tests: **2 passed**, 0 failed/skipped, 104.33 seconds. After the client-name restriction, its focused security regression passed again (1 test, 86.13 seconds). The partial-dashboard failure regression passed (1 test, 81.47 seconds). Covered exact balances/reversals/currencies, date boundaries, clipped leave, completion events, CSV formula injection/auditing, permission revocation and safe error isolation.
+- **2 focused frontend tests passed** after final UI changes; lint clean and build passed. Desktop/mobile browser smoke and final affected rerun passed all nine report modules, CSV content and dashboard widgets/navigation without page errors or horizontal overflow. Evidence: `../../../work/v2-m8-reports-browser.json`; redacted focused logs remain outside Git.
+- No new schema change in this submodule; the 57-table preservation evidence remains applicable. Full accumulated suites and the final M8 migration/browser gate are still pending; these focused passes do not declare M8 complete.
+
+Next exact work: centralized typed company/reminder settings and role editing, unified durable jobs, cross-module links, then the full M8 gate. Initial uncommitted typed settings files may accompany this checkpoint; inspect Git status before continuing. No production action occurred.

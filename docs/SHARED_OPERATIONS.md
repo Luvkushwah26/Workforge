@@ -16,6 +16,16 @@ The UI provides month/week/day views, filters and links. It displays pending tas
 
 Dates use `BUSINESS_TIMEZONE`. Date-only events begin at business midnight; their ending instant is exclusive. `/operations/context` supplies the business timezone/date. The UI paginates busy periods and exposes filters instead of fetching all event pages automatically.
 
+## Reports and business dashboard
+
+`GET /reports` lists available modules. `GET /reports/{module}?start=YYYY-MM-DD&end=YYYY-MM-DD` requires `reports.view` plus the underlying module's view permission. Modules: tasks, support, clients, crm, subscriptions, finance, expenses, attendance and leave. Inclusive date ranges are limited to 366 days. Summary values and grouped tables are calculated in SQL; breakdowns are capped at 100 groups (daily series at 366) and report truncation explicitly.
+
+The Reports screen provides dates, module selection, summary cards/tables, loading/empty/error states and CSV download. `format=csv` applies identical permissions/limits and records an export audit event. CSV contains report metadata and section/row/field/value columns, preserves decimal strings and escapes spreadsheet formula prefixes. It does not export raw private records.
+
+Each report distinguishes current snapshots from period activity. Invoice totals use issued snapshots; paid totals exclude reversed payments; balances are current even when a historical period is selected. INR, USD and other currencies remain separate rows. CRM lead/opportunity estimates remain separate, using the existing INR convention. Attendance does not infer absence on unrecorded days; leave usage clips inclusive calendar days to the range. Completion trends use recorded task activity, not `updated_at`; pre-event V1 completions have no reconstructed trend.
+
+`GET /dashboard/business` is additive; the V1 `/dashboard/` contract remains available. Widgets use SQL aggregates and eight-item task/activity projections. Finance/customer/team widgets require their domain permissions; team availability requires management access. Private activity uses the existing entity filters. Database failures within a widget group return a safe group error while other groups remain usable, with retry controls; raw exceptions and query parameters are never sent to the browser.
+
 ## Migration and remaining M8 integration
 
-`0008_operations` adds search/calendar query indexes and durable operational run/receipt tables. It preserves all existing row values. Run history and due-event dispatch, aggregate reports/CSV, the business dashboard and centralized configuration are the next M8 submodules; see `V2_PROGRESS.md` for their actual implementation state. No scheduler is configured in production by this development effort.
+`0008_operations` adds search/calendar query indexes and durable operational run/receipt tables. It preserves all existing row values. Run history/due-event dispatch and centralized configuration are the next M8 submodules; see `V2_PROGRESS.md` for their actual implementation state. No scheduler is configured in production by this development effort.

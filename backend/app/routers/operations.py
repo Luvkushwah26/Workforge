@@ -1,5 +1,5 @@
 from datetime import date
-from fastapi import APIRouter, Depends, HTTPException, Query
+from fastapi import APIRouter, Depends, HTTPException, Query, Response
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 from app.auth.dependencies import get_current_user
@@ -8,8 +8,34 @@ from app.database import get_db
 from app.models.team import Employee
 from app.models.user import User
 from app.services.operations import calendar_events, global_search
+from app.services.reports import REPORT_PERMISSIONS, report, report_csv
+from app.services.business_dashboard import business_dashboard
+from app.services.events import audit
 
 router = APIRouter(tags=["shared operations"])
+
+
+@router.get("/reports")
+def report_catalog(db: Session = Depends(get_db), user: User = Depends(get_current_user)):
+    permissions = effective_permissions(db, user)
+    if "reports.view" not in permissions:
+        raise HTTPException(403, "Permission required: reports.view")
+    return {"modules": [key for key, permission in REPORT_PERMISSIONS.items() if permission in permissions]}
+
+
+@router.get("/reports/{module}")
+def report_detail(module: str, start: date, end: date, format: str = Query("json", pattern="^(json|csv)$"), db: Session = Depends(get_db), user: User = Depends(get_current_user)):
+    data = report(db, user, effective_permissions(db, user), module, start, end)
+    if format == "csv":
+        audit(db, user, "report.exported", "report", module=module, start=str(start), end=str(end))
+        db.commit()
+        return Response(report_csv(data), media_type="text/csv; charset=utf-8", headers={"Content-Disposition": f'attachment; filename="workforge-{module}-{start}-{end}.csv"', "Cache-Control": "no-store"})
+    return data
+
+
+@router.get("/dashboard/business")
+def business_overview(db: Session = Depends(get_db), user: User = Depends(get_current_user)):
+    return business_dashboard(db, user, effective_permissions(db, user))
 
 
 @router.get("/operations/context")
