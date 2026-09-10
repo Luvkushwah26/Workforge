@@ -62,13 +62,18 @@ class FilterInput(BaseModel):
 
     @model_validator(mode="after")
     def known_filters(self):
-        if set(self.filters) - {"project_id", "category_id", "client_id", "assigned_to", "status", "priority", "search"}:
+        if set(self.filters) - {"project_id", "category_id", "client_id", "assigned_to", "status", "priority", "search", "tag"}:
             raise ValueError("Unknown task filter")
         if any(len(str(value)) > 200 for value in self.filters.values()):
             raise ValueError("Filter value too long")
         return self
 
 
+class TemplateTask(TaskCreate):
+    project_id: int | None = Field(default=None, gt=0)
+
+
 class TemplateInput(BaseModel):
+    model_config = ConfigDict(str_strip_whitespace=True, extra="forbid")
     name: str = Field(min_length=1, max_length=120)
-    tasks: list[TaskCreate] = Field(min_length=1, max_length=100)
+    tasks: list[TemplateTask] = Field(min_length=1, max_length=100)

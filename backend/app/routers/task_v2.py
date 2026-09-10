@@ -4,15 +4,16 @@ from sqlalchemy import func, select, text
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.orm import Session, selectinload
 
-from app.auth.permissions import require_permission
+from app.auth.permissions import require_permission, effective_permissions, ensure_permission
 from app.database import get_db
 from app.models.task import Task, TaskStatus
 from app.models.task_v2 import ChecklistItem, SavedTaskFilter, Tag, TaskDependency, TaskRecurrence, TaskTag, TaskTemplate, TaskWatcher
 from app.models.user import User
 from app.schemas.task import TaskOut
 from app.schemas.task_v2 import BulkAction, BulkTasks, ChecklistUpdate, DependencyInput, FilterInput, RecurrenceInput, TagsInput, TemplateInput
-from app.services.events import activity
-from app.services.tasks import check_edit, create_many, update_one
+from app.services.events import activity, audit
+from app.services.tasks import check_edit, create_many, update_one, validate_references
+from sqlalchemy.exc import IntegrityError
 
 router = APIRouter(tags=["tasks-v2"])
 
@@ -58,12 +59,10 @@ def filters(db: Session = Depends(get_db), user: User = Depends(require_permissi
 
 @router.post("/task-filters", status_code=201)
 def save_filter(payload: FilterInput, db: Session = Depends(get_db), user: User = Depends(require_permission("tasks.view"))):
-    row = db.scalar(select(SavedTaskFilter).where(SavedTaskFilter.user_id == user.id, SavedTaskFilter.name == payload.name))
-    if not row:
-        row = SavedTaskFilter(user_id=user.id, name=payload.name)
-        db.add(row)
-    row.filters = payload.filters
+    statement = insert(SavedTaskFilter).values(user_id=user.id, name=payload.name, filters=payload.filters)
+    db.execute(statement.on_conflict_do_update(index_elements=["user_id", "name"], set_={"filters": payload.filters}))
     db.commit()
+    row = db.scalar(select(SavedTaskFilter).where(SavedTaskFilter.user_id == user.id, SavedTaskFilter.name == payload.name))
     db.refresh(row)
     return row
 
@@ -78,19 +77,66 @@ def delete_filter(filter_id: int, db: Session = Depends(get_db), user: User = De
 
 
 @router.get("/task-templates")
-def templates(db: Session = Depends(get_db), user: User = Depends(require_permission("tasks.view"))):
-    return db.scalars(select(TaskTemplate).order_by(TaskTemplate.name).limit(100)).all()
+def templates(search: str = Query("", max_length=120), offset: int = Query(0, ge=0), limit: int = Query(100, ge=1, le=100), db: Session = Depends(get_db), user: User = Depends(require_permission("tasks.view"))):
+    return db.scalars(select(TaskTemplate).where(TaskTemplate.name.ilike(f"%{search}%")).order_by(TaskTemplate.name, TaskTemplate.id).offset(offset).limit(limit)).all()
 
 
 @router.post("/task-templates", status_code=201)
 def save_template(payload: TemplateInput, db: Session = Depends(get_db), user: User = Depends(require_permission("tasks.create"))):
+    validate_template(db, user, payload)
     if db.scalar(select(TaskTemplate.id).where(TaskTemplate.name == payload.name)):
         raise HTTPException(409, "Template name already exists")
     row = TaskTemplate(name=payload.name, tasks=jsonable_encoder(payload.tasks), created_by=user.id)
     db.add(row)
-    db.commit()
+    commit_template(db, user, row, "created")
     db.refresh(row)
     return row
+
+
+def validate_template(db, user, payload):
+    rows = [row.model_dump() for row in payload.tasks]
+    validate_references(db, rows)
+    if any(row.get("assigned_to") for row in rows):
+        ensure_permission(db, user, "tasks.assign")
+    if any(row.get("client_id") for row in rows):
+        ensure_permission(db, user, "clients.view")
+
+
+def editable_template(db, user, template_id):
+    row = db.scalar(select(TaskTemplate).where(TaskTemplate.id == template_id).with_for_update())
+    if not row:
+        raise HTTPException(404, "Template not found")
+    if row.created_by != user.id and "settings.manage" not in effective_permissions(db, user):
+        raise HTTPException(403, "Only the template creator or settings administrator may change it")
+    return row
+
+
+def commit_template(db, user, row, action):
+    try:
+        db.flush()
+        audit(db, user, f"task_template.{action}", "task_template", row.id, task_count=len(row.tasks))
+        db.commit()
+    except IntegrityError:
+        db.rollback()
+        raise HTTPException(409, "Template name already exists or changed concurrently") from None
+
+
+@router.put("/task-templates/{template_id}")
+def edit_template(template_id: int, payload: TemplateInput, db: Session = Depends(get_db), user: User = Depends(require_permission("tasks.create"))):
+    row = editable_template(db, user, template_id)
+    validate_template(db, user, payload)
+    row.name, row.tasks = payload.name, jsonable_encoder(payload.tasks)
+    commit_template(db, user, row, "updated")
+    db.refresh(row)
+    return row
+
+
+@router.delete("/task-templates/{template_id}", status_code=204)
+def delete_template(template_id: int, db: Session = Depends(get_db), user: User = Depends(require_permission("tasks.create"))):
+    row = editable_template(db, user, template_id)
+    audit(db, user, "task_template.deleted", "task_template", row.id)
+    db.delete(row)
+    db.commit()
 
 
 @router.get("/tasks/{task_id}/details")
@@ -160,7 +206,10 @@ def watch(task_id: int, enabled: bool = True, db: Session = Depends(get_db), use
 
 @router.put("/tasks/{task_id}/tags")
 def set_tags(task_id: int, payload: TagsInput, db: Session = Depends(get_db), user: User = Depends(require_permission("tasks.edit"))):
-    check_edit(db, user, task_or_404(db, task_id))
+    task = db.scalar(select(Task).where(Task.id == task_id).with_for_update())
+    if not task:
+        raise HTTPException(404, "Task not found")
+    check_edit(db, user, task)
     names = sorted({name.strip().lower() for name in payload.names})
     if any(not name or len(name) > 50 for name in names):
         raise HTTPException(422, "Tags must contain 1–50 characters")
@@ -176,7 +225,10 @@ def set_tags(task_id: int, payload: TagsInput, db: Session = Depends(get_db), us
 
 @router.put("/tasks/{task_id}/recurrence")
 def recurrence(task_id: int, payload: RecurrenceInput, db: Session = Depends(get_db), user: User = Depends(require_permission("tasks.edit"))):
-    check_edit(db, user, task_or_404(db, task_id))
+    task = db.scalar(select(Task).where(Task.id == task_id).with_for_update())
+    if not task:
+        raise HTTPException(404, "Task not found")
+    check_edit(db, user, task)
     row = db.scalar(select(TaskRecurrence).where(TaskRecurrence.task_id == task_id).with_for_update())
     if row is None:
         row = TaskRecurrence(task_id=task_id, created_by=user.id)

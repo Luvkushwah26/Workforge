@@ -10,6 +10,8 @@ Employee codes (`EMP-0001`) are unique sequence-generated display identifiers. A
 
 End employment with inactive/terminated status and an end date. Close or correct open attendance first. Employment date edits cannot exclude recorded attendance. No employee hard-delete API is provided; referenced authentication accounts are protected from deletion by the existing conflict response.
 
+Login accounts can separately be edited/deactivated under Settings → Users. Deactivation preserves employee/financial/activity history and denies existing bearer sessions on their next API request. Reactivation restores account access; it does not change employment status. An administrator cannot deactivate or demote their own account. Notifications and shared activity retain the same private employee/document checks after permission changes.
+
 ## Attendance
 
 `/attendance/current` gives authoritative button state and any open session. Check-in/out requests lock the employee row. PostgreSQL additionally enforces one entry per employee/business date and one open session. Repeated or simultaneous check-ins return a clean conflict. Checkout must follow check-in and cannot exceed 36 hours; use a correction for an invalid or forgotten session.

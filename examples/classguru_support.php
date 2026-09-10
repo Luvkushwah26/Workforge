@@ -73,7 +73,7 @@ final class WorkForgeSupportClient
         curl_setopt_array($curl, $options);
         $body = curl_exec($curl);
         $status = (int) curl_getinfo($curl, CURLINFO_HTTP_CODE);
-        curl_close($curl);
+        unset($curl); // PHP 8+ CurlHandle releases resources when it leaves scope.
         if ($body === false) {
             throw new RuntimeException('WorkForge request failed. Retry ticket creation with the same request ID.');
         }

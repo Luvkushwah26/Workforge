@@ -1,7 +1,7 @@
 from datetime import datetime
 from typing import Optional
 
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, ConfigDict, Field, model_validator
 
 
 class ProjectBase(BaseModel):
@@ -14,8 +14,14 @@ class ProjectCreate(ProjectBase):
 
 
 class ProjectUpdate(BaseModel):
-    name: Optional[str] = None
-    description: Optional[str] = None
+    name: Optional[str] = Field(default=None, min_length=1, max_length=120)
+    description: Optional[str] = Field(default=None, max_length=20000)
+
+    @model_validator(mode="after")
+    def nonnull_name(self):
+        if "name" in self.model_fields_set and (self.name is None or not self.name.strip()):
+            raise ValueError("Project name cannot be empty")
+        return self
 
 
 class ProjectOut(ProjectBase):
@@ -23,5 +29,4 @@ class ProjectOut(ProjectBase):
     created_by: int
     created_at: datetime
 
-    class Config:
-        from_attributes = True
+    model_config = ConfigDict(from_attributes=True)

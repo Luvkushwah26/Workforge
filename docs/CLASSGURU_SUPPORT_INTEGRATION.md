@@ -83,8 +83,11 @@ Errors use FastAPI's `{ "detail": ... }` shape; validation detail may be a row/f
 | 403 | Submitted client code does not match the authenticated client. |
 | 404 | Resource unavailable to this client, including staff-only documents. |
 | 409 | Idempotency conflict or ticket state requiring staff action. |
+| 413 | Complete request exceeds the configured body limit. Reduce the upload/payload. |
 | 422 | Invalid/missing field or unknown/inactive category. |
 | 429 | Rate limit; respect `Retry-After`. |
 | 5xx/network timeout | For ticket creation, retry with the **same** saved request ID and payload. |
 
 See [examples/classguru_support.php](../examples/classguru_support.php). Configure `WORKFORGE_API_URL`, `WORKFORGE_INTEGRATION_KEY` and `WORKFORGE_CLIENT_CODE` on the ClassGuru server. The example checks TLS, rejects redirects, sets timeouts and never logs credentials. Its CLI example requires an explicit stable request ID; it does not modify ClassGuru or automatically submit tickets when included.
+
+The example requires PHP 8+ with cURL. M9 validated syntax and actual create/retry/read/reply requests using PHP 8.5.10 against the isolated synthetic local WorkForge API; internal staff notes remained invisible and the temporary credential was revoked afterward. `allowLocalHttp` is for explicitly enabled loopback testing only. Use the normal HTTPS default on a real installation. The complete request limit is `MAX_UPLOAD_MB + 1` MiB, including multipart overhead; individual files retain their configured limit.

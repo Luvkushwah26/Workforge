@@ -5,15 +5,16 @@ Everything environment-specific (secrets, database location, upload limits)
 lives here and is read from a .env file.
 """
 from pydantic_settings import BaseSettings, SettingsConfigDict
-from pydantic import field_validator
+from pydantic import Field, field_validator
+from typing import Literal
 from zoneinfo import ZoneInfo
 
 
 class Settings(BaseSettings):
     # --- Auth ---
     secret_key: str
-    algorithm: str = "HS256"
-    access_token_expire_minutes: int = 480  # 8 hour workday
+    algorithm: Literal["HS256", "HS384", "HS512"] = "HS256"
+    access_token_expire_minutes: int = Field(default=480, ge=1, le=1440)
 
     # --- Database ---
     # Postgres only (e.g. a Neon connection string). Required - no default,
@@ -23,7 +24,7 @@ class Settings(BaseSettings):
 
     # --- Uploads ---
     upload_dir: str = "../uploads"
-    max_upload_mb: int = 10
+    max_upload_mb: int = Field(default=10, ge=1, le=100)
     business_timezone: str = "Asia/Kolkata"
 
     @field_validator("business_timezone")

@@ -64,7 +64,7 @@ def global_search(db, user, permissions, term, resource=None, offset=0, limit=5)
             query = document_visibility(query, user, permissions)
         rows = db.execute(query.order_by(func.lower(columns[0]), model.id).offset(offset).limit(limit + 1)).all()
         groups.append({"type": kind, "label": label, "offset": offset, "has_more": len(rows) > limit,
-            "items": [{"id": row.id, "title": row.title, "href": f"{path}/{row.id}"} for row in rows[:limit]]})
+            "items": [{"id": row.id, "title": row.title, "href": f"/projects?project_id={row.id}" if kind == "project" else f"{path}/{row.id}"} for row in rows[:limit]]})
     return {"query": term, "groups": groups, "limit": limit, "match": "prefix"}
 
 

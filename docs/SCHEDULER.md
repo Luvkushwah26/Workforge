@@ -38,3 +38,5 @@ Settings → Notifications controls reminder enablement and notice windows. Disa
 ## Development validation
 
 Run `python -m pytest tests/test_operations_jobs.py` with the explicitly authorized disposable test database. Tests cover due-date boundaries, repeated execution, batch progress, revoked permissions, settled records, competing runners, rollback and invalid recurrence isolation. Browser smoke uses a separate owned synthetic schema and checks the resulting notification center and job history. No production jobs were run.
+
+M9's accumulated 75-test PostgreSQL gate includes these regressions at `0009_release_indexes`. Notifications also recheck current entity permissions when read, so later permission revocation hides retained content and unread counts. Use [STAGING_RELEASE.md](STAGING_RELEASE.md) for the isolated operator rehearsal and backup/rollback procedure; run receipts must be preserved with the database backup.

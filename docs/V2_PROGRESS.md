@@ -242,3 +242,38 @@ Final preservation recheck log: `../../../work/v2-m8-final-integrity-recheck.log
 Known limits remain documented: in-app channels only; prefix search; bounded calendar/report ranges; currency separation without exchange conversion; one explicit scheduler command requiring later operator configuration. PHP runtime verification, final dependency/security audit, legacy UI polish and complete release documentation belong to M9.
 
 **Next exact step: M9 requirement-by-requirement audit in `docs/V2_FINAL_AUDIT.md`, then fix confirmed gaps and run the final release gate.** Preserve all M1–M8 checkpoints.
+
+## Active M9 release gate — 2026-09-10
+
+M8 is committed as **`d7e070c`**. M9 is intentional uncommitted progress; do not reset it. The full requirement map is in `V2_FINAL_AUDIT.md`.
+
+- Implemented read-time notification privacy after permission revocation, private HR/article/document filtering, a live header unread badge, real Profile activity, working project deep links, and effective permissions/audit on legacy project/account/category mutations.
+- Added task-template create/edit/remove UI and ownership validation, reusable optional-project rows, exact tag filters and saved-filter removal/upsert, paginated searchable task references, bounded comment/attachment pages, author eager loading, task error retention and assignment controls. Authentication account deactivation preserves history and immediately denies existing tokens; self-deactivation/demotion is protected.
+- Replaced legacy JOSE with PyJWT while testing the V1 HS256 wire format. Updated FastAPI/Starlette/multipart and frontend Router/Vite/Vitest dependencies. Python and npm advisory audits now report **zero known vulnerabilities**. Added bounded JWT claims/password validation and declared/streamed request-body size enforcement. Pydantic class-config deprecations are removed.
+- Authorized public development database upgraded **`0008_company_settings -> 0009_release_indexes`**. The new revision adds comment/attachment query indexes only. All original column values in **59 tables** preserved; V1 counts **3/1/6/12/0/0** unchanged; PK/FK and repeated-upgrade no-op checks passed. Evidence: `../../../work/v2-m9-db-preservation.json` and `v2-m9-upgrade.log`. Applied historical revisions remain untouched.
+- Focused regressions passed: **14 backend tests** across release/task/auth checks, then the expanded release file passed eight checks and exposed a synthetic migration fixture missing required V1 task fields. Corrected fixture; the isolated M8 -> M9 preservation/index test passed (**1 passed**, 56.27 seconds). Request-body limit regression also passed. Latest focused frontend run: **8 passed** in three files. Earlier complete frontend run: 26 passed; final expanded suite is pending.
+- Full final backend gate is now running: `../../../work/v2-m9-full-pytest.log`. Final frontend/lint/build, all-screen desktop/mobile/theme validation, PHP runtime validation, read-only drift/integrity and staging documentation are still pending. Do not claim final M9 complete from focused passes.
+
+Resume by recovering that full-test log and `v2-m9-browser.log`; fix only genuine failures, finish the audit/docs and final gate, then commit. Current database head is **`0009_release_indexes`**. Local browser validation uses a separately owned synthetic schema, never the copied V1 rows. No production access, deployment or scheduler configuration has occurred.
+
+## M9 COMPLETE — release validation, 2026-09-10
+
+The accumulated backend process completed successfully and its final result was recovered. No duplicate full backend run was started. All M9 implementation changes are covered by the following final gate; earlier pending entries above are historical.
+
+| Check | Final result |
+| --- | --- |
+| Full backend | **75 passed, 0 failed, 0 skipped**, 1695.70 seconds. Authorized PostgreSQL only; `../../../work/v2-m9-full-pytest.log`. |
+| Warnings | **2 upstream test-library deprecations**: Starlette httpx adapter and AnyIO BlockingPortal alias. No suppressed warnings or application failures. |
+| Full frontend | **28 passed** in 15 files, 6.45 seconds; clean lint; production build passed (1913 modules, 481.36 kB JS, 138.46 kB gzip). Last code changes were Team search race/empty state and TaskDetail reset/accessibility; this gate followed them. |
+| Browser | All **23 screens at desktop/mobile** passed; no page errors/overflow. Light/Dark/System, OS theme switching, all five accents and persistence passed. Project edit/search links and template -> independent bulk tasks passed. Final task/comment retry retention, attachment byte round trip, tag/saved-filter removal, account create/edit/deactivate/reactivate and same-token 401/200 behavior passed. Test-selector ambiguity was corrected without changing application behavior or weakening assertions. |
+| PDF | Existing synthetic 45-line invoice printed with final frontend to A4 and Letter, three pages each. Client/dates/all lines/quantities/rates/totals/status/balance verified in text; all six rendered pages visually inspected. Browser Print/Save PDF, not server PDF. |
+| PHP | PHP 8.5.10 syntax and real local API create/retry/read/reply/private-note isolation passed. Removed deprecated no-op curl_close; temporary credential revoked. |
+| Database | PostgreSQL **18.6**, current/sole head **0009_release_indexes**, clean `alembic check`, all 59 tables pass read-only PK/FK checks. Original values preserved on M8 -> M9 and V1 counts unchanged at **3/1/6/12/0/0**. |
+| Migration tests | Full suite covers fresh -> head, populated V1 check/adopt -> head, M6 -> M7 -> head, M8 -> M9 indexes/data retention, seed no-op, legacy files and startup head/behind safety. No applied historical migration rewritten. |
+| Dependencies | Python and locked npm advisory scans report **zero known vulnerabilities**. Dependency files unchanged since clean scans. |
+| Repository | All **19 routers registered**; final markers/routes/performance review complete. `git diff --check` and all tracked/new-file secret scan passed; no dev URL/key/token or tracked .env. |
+| Requirement audit | **72 PASS, 0 PARTIAL, 0 MISSING, 0 BLOCKED** in `V2_FINAL_AUDIT.md`. Agreed operational limits are documented, not omitted features. |
+
+README, migration, task, integration, finance, team, scheduler, security and staging/backup/rollback guides are finalized. M1–M8 commits remain intact, with M8 final checkpoint **`d7e070c`**. The M9 release commit immediately following this record contains the complete validated changes; resolve its exact hash with `git log -1 --oneline` rather than embedding a self-referential hash.
+
+**Release assessment: READY FOR STAGING.** Next work is the isolated staging acceptance procedure in `docs/STAGING_RELEASE.md`: separate database/uploads/secrets, restored-copy validation/adoption where required, upgrade/head/drift checks, tests, Apache/private-upload checks, synthetic role/finance/ClassGuru/job smoke and backup restoration. No development milestone remains incomplete. Live production/VPS deployment and production database migration remain unauthorized and were not performed.

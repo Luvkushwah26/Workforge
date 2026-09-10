@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { Plus, Trash2 } from "lucide-react";
-import { listUsers, createUser, deleteUser } from "../services/users";
+import { listUsers, createUser, deleteUser, updateUser } from "../services/users";
+import { RecordForm } from "../components/ResourceUI";
 import { useAuth } from "../hooks/useAuth";
 import PageHeader from "../components/PageHeader";
 import Button from "../components/Button";
@@ -20,14 +21,22 @@ export default function Team() {
   const [form, setForm] = useState(EMPTY_FORM);
   const [error, setError] = useState("");
   const [saving, setSaving] = useState(false);
+  const [offset, setOffset] = useState(0);
+  const [search, setSearch] = useState("");
+  const [editing, setEditing] = useState(null);
 
   function refresh() {
-    return listUsers().then(setUsers);
+    return listUsers({ search, offset, limit: 25 }).then(setUsers);
   }
 
   useEffect(() => {
-    refresh().finally(() => setLoading(false));
-  }, []);
+    let active = true;
+    setLoading(true); setError("");
+    listUsers({ search, offset, limit: 25 }).then((rows) => { if (active) setUsers(rows); })
+      .catch((err) => { if (active) setError(errorMessage(err)); })
+      .finally(() => { if (active) setLoading(false); });
+    return () => { active = false; };
+  }, [search, offset]);
 
   async function handleCreate(e) {
     e.preventDefault();
@@ -39,7 +48,7 @@ export default function Team() {
       setForm(EMPTY_FORM);
       await refresh();
     } catch (err) {
-      setError(err.response?.data?.detail || "Could not create user.");
+      setError(errorMessage(err));
     } finally {
       setSaving(false);
     }
@@ -49,6 +58,14 @@ export default function Team() {
     if (!confirm("Remove this team member? This cannot be undone.")) return;
     setError("");
     try { await deleteUser(id); await refresh(); }
+    catch (err) { setError(errorMessage(err)); }
+  }
+
+  async function toggleActive(member) {
+    const active = member.is_active !== 0;
+    if (!window.confirm(`${active ? "Deactivate" : "Reactivate"} ${member.name}? Their linked history will be retained.`)) return;
+    setError("");
+    try { await updateUser(member.id, { is_active: active ? 0 : 1 }); await refresh(); }
     catch (err) { setError(errorMessage(err)); }
   }
 
@@ -64,14 +81,17 @@ export default function Team() {
         }
       />
 
+      <div className="mb-5"><Input aria-label="Search users" placeholder="Search users…" value={search} onChange={(e) => { setSearch(e.target.value); setOffset(0); }} /></div>
+      {editing && <RecordForm title="Edit account" fields={[{ key: "name", label: "Name", required: true, maxLength: 120 }, { key: "email", label: "Email", type: "email", required: true }, { key: "role", label: "Compatibility role", options: ["admin", "manager", "member"] }]} initial={editing} endpoint={`/users/${editing.id}`} method="put" onClose={() => setEditing(null)} onSaved={() => { setEditing(null); refresh(); }} />}
       {error && !showCreate && <p role="alert" className="mb-4 text-sm text-priority-high">{error}</p>}
       {loading ? (
         <p className="text-ink-muted">Loading team…</p>
       ) : (
         <div className="overflow-hidden rounded-xl border border-border bg-surface">
           <ul className="divide-y divide-border">
+            {!users.length && <li className="px-5 py-6 text-sm text-ink-muted">No accounts match your search.</li>}
             {users.map((member) => (
-              <li key={member.id} className="flex items-center gap-3 px-5 py-3.5">
+              <li key={member.id} className="flex flex-wrap items-center gap-3 px-5 py-3.5">
                 <Avatar name={member.name} size={34} />
                 <div className="min-w-0 flex-1">
                   <p className="truncate text-sm font-medium text-ink">{member.name}</p>
@@ -80,11 +100,13 @@ export default function Team() {
                   </p>
                 </div>
                 <span className="rounded-full bg-surface-hover px-2.5 py-1 text-xs font-medium capitalize text-ink-muted">
-                  {member.role}
+                  {member.role}{member.is_active === 0 ? " · Inactive" : ""}
                 </span>
                 <span className="hidden text-xs text-ink-faint sm:block">
                   Joined {formatDate(member.created_at)}
                 </span>
+                <Button variant="ghost" onClick={() => setEditing(member)}>Edit</Button>
+                {member.id !== currentUser.id && <Button variant="secondary" onClick={() => toggleActive(member)}>{member.is_active === 0 ? "Reactivate" : "Deactivate"}</Button>}
                 {member.id !== currentUser.id && (
                   <button
                     onClick={() => handleDelete(member.id)}
@@ -100,6 +122,7 @@ export default function Team() {
         </div>
       )}
 
+      <div className="mt-4 flex gap-3"><Button variant="secondary" disabled={!offset || loading} onClick={() => setOffset(Math.max(0, offset - 25))}>Previous users</Button><Button variant="secondary" disabled={users.length < 25 || loading} onClick={() => setOffset(offset + 25)}>More users</Button></div>
       {showCreate && (
         <Modal title="Add Team Member" onClose={() => setShowCreate(false)}>
           <form onSubmit={handleCreate} className="space-y-4">

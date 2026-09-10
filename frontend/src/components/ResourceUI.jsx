@@ -77,8 +77,8 @@ export function ConfirmAction({ title, message, endpoint, onClose, onSaved, meth
   return <Modal title={title} onClose={() => { if (!busy) onClose(); }}><p className="mb-5 text-sm text-ink-muted">{message}</p>{error && <p role="alert">{error}</p>}<div className="flex justify-end gap-3"><Button variant="secondary" disabled={busy} onClick={onClose}>Cancel</Button><Button disabled={busy} onClick={confirm}>{busy ? "Working…" : "Confirm"}</Button></div></Modal>;
 }
 
-export function EntityActivity({ type, id }) {
+export function EntityActivity({ type, id, actorId }) {
   const [offset, setOffset] = useState(0);
-  const resource = useResource("/activity", { entity_type: type, entity_id: id, offset, limit: 25 });
+  const resource = useResource("/activity", { entity_type: type, entity_id: id, actor_id: actorId, offset, limit: 25 });
   return <><ResourceState resource={resource} empty="No recorded activity yet."><ul className="space-y-3">{resource.data?.items.map((event) => <li key={event.id} className="rounded-xl border border-border bg-surface p-4"><p className="font-medium">{humanize(event.action.replaceAll(".", " "))}</p><p className="text-sm text-ink-muted">{localDate(event.created_at)} · User #{event.actor_id || "system"}</p>{event.details?.fields && <p className="text-sm">Changed: {event.details.fields.map(humanize).join(", ")}</p>}{event.details?.client_id && <Link className="text-accent" to={entityUrl("client", event.details.client_id)}>Open client</Link>}</li>)}</ul></ResourceState><Pagination total={resource.data?.total} offset={offset} setOffset={setOffset} /></>;
 }

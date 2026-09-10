@@ -11,6 +11,7 @@ from app.models.user import User
 from app.schemas.platform import Preferences, RoleAssignments, RoleInput
 from app.services.events import audit
 from app.services.visibility import restrict_entities
+from app.services.notifications import visible_notifications, unread_count
 
 router = APIRouter(tags=["platform"])
 
@@ -53,22 +54,24 @@ def update_preferences(payload: Preferences, db: Session = Depends(get_db), user
 @router.get("/notifications")
 def notifications(offset: int = Query(0, ge=0), limit: int = Query(25, ge=1, le=100),
                   db: Session = Depends(get_db), user: User = Depends(get_current_user)):
-    result = page(select(Notification).where(Notification.user_id == user.id).order_by(Notification.id.desc()), db, offset, limit)
-    result["unread_count"] = db.scalar(select(func.count(Notification.id)).where(Notification.user_id == user.id, Notification.is_read.is_(False)))
+    query = visible_notifications(db, user)
+    result = page(query.order_by(Notification.id.desc()), db, offset, limit)
+    result["unread_count"] = unread_count(db, query)
     return result
 
 
 @router.post("/notifications/read-all")
 def read_all(db: Session = Depends(get_db), user: User = Depends(get_current_user)):
-    db.query(Notification).filter(Notification.user_id == user.id, Notification.is_read.is_(False)).update({"is_read": True})
+    ids = visible_notifications(db, user).with_only_columns(Notification.id)
+    db.query(Notification).filter(Notification.id.in_(ids), Notification.is_read.is_(False)).update({"is_read": True}, synchronize_session=False)
     db.commit()
     return {"ok": True}
 
 
 @router.post("/notifications/{notification_id}/read")
 def read_notification(notification_id: int, db: Session = Depends(get_db), user: User = Depends(get_current_user)):
-    row = db.get(Notification, notification_id)
-    if row is None or row.user_id != user.id:
+    row = db.scalar(visible_notifications(db, user).where(Notification.id == notification_id))
+    if row is None:
         raise HTTPException(404, "Notification not found")
     row.is_read = True
     db.commit()
@@ -76,7 +79,7 @@ def read_notification(notification_id: int, db: Session = Depends(get_db), user:
 
 
 @router.get("/activity")
-def activities(entity_type: str | None = None, entity_id: int | None = None,
+def activities(entity_type: str | None = None, entity_id: int | None = None, actor_id: int | None = None,
                offset: int = Query(0, ge=0), limit: int = Query(25, ge=1, le=100),
                db: Session = Depends(get_db), user: User = Depends(get_current_user)):
     permissions = effective_permissions(db, user)
@@ -95,6 +98,8 @@ def activities(entity_type: str | None = None, entity_id: int | None = None,
         query = query.where(ActivityLog.entity_type == entity_type)
     if entity_id is not None:
         query = query.where(ActivityLog.entity_id == entity_id)
+    if isinstance(actor_id, int):
+        query = query.where(ActivityLog.actor_id == actor_id)
     return page(query.order_by(ActivityLog.id.desc()), db, offset, limit)
 
 

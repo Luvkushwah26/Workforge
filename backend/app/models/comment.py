@@ -1,4 +1,4 @@
-from sqlalchemy import Column, DateTime, ForeignKey, Integer, Text, func
+from sqlalchemy import Column, DateTime, ForeignKey, Index, Integer, Text, func
 from sqlalchemy.orm import relationship
 
 from app.database import Base
@@ -6,6 +6,7 @@ from app.database import Base
 
 class Comment(Base):
     __tablename__ = "comments"
+    __table_args__ = (Index("ix_comments_task_created", "task_id", "created_at", "id"),)
 
     id = Column(Integer, primary_key=True, index=True)
     task_id = Column(Integer, ForeignKey("tasks.id"), nullable=False)
@@ -15,3 +16,7 @@ class Comment(Base):
 
     task = relationship("Task", back_populates="comments")
     author = relationship("User", back_populates="comments")
+
+    @property
+    def author_name(self):
+        return self.author.name if self.author else None

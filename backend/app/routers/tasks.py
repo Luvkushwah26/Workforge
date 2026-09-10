@@ -1,7 +1,7 @@
 from typing import List, Optional
 
 from fastapi import APIRouter, Depends, HTTPException, Query, Response, status
-from sqlalchemy import or_
+from sqlalchemy import or_, select
 from sqlalchemy.orm import Session, aliased, selectinload
 
 from app.auth.dependencies import get_current_user
@@ -27,6 +27,7 @@ def list_tasks(
     status_filter: Optional[TaskStatus] = None,
     priority: Optional[TaskPriority] = None,
     assigned_to: Optional[int] = None,
+    tag: Optional[str] = Query(None, max_length=50),
     search: Optional[str] = Query(None, max_length=200),
     offset: int = Query(0, ge=0),
     limit: Optional[int] = Query(None, ge=1, le=100),
@@ -51,6 +52,9 @@ def list_tasks(
         query = query.filter(Task.priority == priority)
     if assigned_to:
         query = query.filter(Task.assigned_to == assigned_to)
+    if isinstance(tag, str) and tag.strip():
+        from app.models.task_v2 import Tag, TaskTag
+        query = query.filter(Task.id.in_(select(TaskTag.task_id).join(Tag).where(Tag.name == tag.strip().lower())))
 
     if search:
         like = f"%{search}%"

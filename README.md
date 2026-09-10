@@ -1,6 +1,6 @@
 # WorkForge
 
-Internal team operations application built with FastAPI, SQLAlchemy, PostgreSQL, React, Vite and Tailwind CSS v4. V1 provides authentication, projects, categories, tasks, comments, attachments and team profiles. V2 is under active development on `dev-v2`; see [implementation plan](docs/V2_IMPLEMENTATION_PLAN.md) and [exact progress](docs/V2_PROGRESS.md) before using this branch.
+Internal business operations application built with FastAPI, SQLAlchemy, PostgreSQL, React, Vite and Tailwind CSS v4. V2 extends the existing V1 application with customers/CRM, helpdesk, subscriptions/finance, team/resources and shared operations. V1 authentication, task APIs and attachment records remain compatible. See the [requirement audit](docs/V2_FINAL_AUDIT.md), [implementation plan](docs/V2_IMPLEMENTATION_PLAN.md) and [exact progress](docs/V2_PROGRESS.md) for the tested `dev-v2` checkpoint.
 
 ## Current production architecture
 
@@ -51,9 +51,10 @@ Vite serves development on port 5173; the API defaults to port 8000. Open `/docs
 | --- | --- |
 | `SECRET_KEY` | Backend JWT signing secret; generate separately per environment. |
 | `DATABASE_URL` | Environment-specific PostgreSQL connection URL. |
-| `ACCESS_TOKEN_EXPIRE_MINUTES` | JWT lifetime; default 480 minutes. |
+| `ACCESS_TOKEN_EXPIRE_MINUTES` | JWT lifetime; 1–1440 minutes, default 480. |
+| `ALGORITHM` | JWT HMAC algorithm; HS256 (default), HS384 or HS512. |
 | `UPLOAD_DIR` | Existing local attachment storage; default `../uploads` relative to backend. |
-| `MAX_UPLOAD_MB` | Attachment limit; default 10 MB. |
+| `MAX_UPLOAD_MB` | Per-file limit, 1–100 MiB, default 10; complete requests are bounded to this value plus 1 MiB. |
 | `BUSINESS_TIMEZONE` | Business date boundary for finance, renewals and internal attendance; default Asia/Kolkata. |
 | `CORS_ORIGINS` | Comma-separated allowed frontend origins. |
 | `VITE_API_URL` | Frontend API base URL; public value, never a secret. |
@@ -81,11 +82,13 @@ Backend database fixtures create a unique schema in the explicitly supplied test
 
 `GET /tasks/` retains its array response and supports opt-in `offset`/`limit` pagination; `X-Total-Count` supplies the total. The V2 list and Kanban use bounded pages. Existing consumers without a limit retain their V1 collection behavior.
 
+Task Settings provides template create/edit/remove; applying a template creates independent task rows. Project references can be chosen at application time. The list supports exact reusable tag filters and per-user saved filters. Growing project/user selectors and task comments/files use bounded pages. See [TASK_OPERATIONS.md](docs/TASK_OPERATIONS.md).
+
 Recurring tasks and due notifications use explicit `python run_jobs.py --limit 25` runs, never application startup. Transaction locks, occurrence keys and durable receipts prevent duplicate generation. A run creates at most one occurrence per due rule, for up to 100 rules; repeated runs catch up boundedly. See [SCHEDULER.md](docs/SCHEDULER.md) for the single future operator-managed invocation, batch bounds, safe failure recovery and run history.
 
 ## Release and integration status
 
-This branch is a development checkpoint, not release approval. M1–M7 are validated; M8 shared operations is implemented and undergoing its accumulated validation gate. M9's requirement/security/UI audit and staging assessment remain pending; [V2_PROGRESS.md](docs/V2_PROGRESS.md) records exact results and incomplete work. No ClassGuru source or production secrets are included.
+M1–M8 are complete and committed; M9 release validation is recorded in [V2_FINAL_AUDIT.md](docs/V2_FINAL_AUDIT.md). That document is the release assessment, and [V2_PROGRESS.md](docs/V2_PROGRESS.md) records exact results and commits. Follow [STAGING_RELEASE.md](docs/STAGING_RELEASE.md) for isolated staging, backup/restore and rollback validation; local validation does not authorize production deployment. No ClassGuru source or production secrets are included.
 
 Before any separately authorized release, test database and uploads restoration together, rehearse V1 adoption and upgrade, run all tests/builds, review PostgreSQL locks/backfills, and prepare a rollback or forward-fix plan. M5 replaces public upload serving with authenticated routes. Apply the [attachment transition guide](docs/ATTACHMENT_TRANSITION.md), including preventing Apache from serving storage directly.
 
@@ -97,7 +100,7 @@ The external ClassGuru API uses per-client credentials, explicit client scoping,
 
 ## Subscriptions and finance
 
-M6 implementation adds plans, agreement history/renewals, invoices and line items, payments/reversals, expenses and shared receipts. Read [Finance Operations](docs/FINANCE_OPERATIONS.md) for decimal-string payloads, rounding, invoice finalization, payment references/idempotency, cancellation and reminder semantics. The current development head is `0008_company_settings`; upgrades preserve earlier table values. Company issuer details are snapshotted on issued invoices; existing invoices retain their prior WorkForge representation.
+M6 implementation adds plans, agreement history/renewals, invoices and line items, payments/reversals, expenses and shared receipts. Read [Finance Operations](docs/FINANCE_OPERATIONS.md) for decimal-string payloads, rounding, invoice finalization, payment references/idempotency, cancellation and reminder semantics. The current development head is `0009_release_indexes`; upgrades preserve earlier table values. Company issuer details are snapshotted on issued invoices; existing invoices retain their prior WorkForge representation.
 
 ## Clients and CRM
 

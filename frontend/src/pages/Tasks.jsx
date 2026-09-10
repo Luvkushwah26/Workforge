@@ -2,9 +2,7 @@ import { useEffect, useState } from "react";
 import { useSearchParams, Link } from "react-router-dom";
 import { Plus, Search, ListChecks } from "lucide-react";
 import { pagedTasks } from "../services/tasks";
-import { listProjects } from "../services/projects";
 import { listCategories } from "../services/categories";
-import { listUsers } from "../services/users";
 import PageHeader from "../components/PageHeader";
 import Button from "../components/Button";
 import Modal from "../components/Modal";
@@ -24,9 +22,7 @@ export default function Tasks() {
   const [searchParams, setSearchParams] = useSearchParams();
 
   const [tasks, setTasks] = useState([]);
-  const [projects, setProjects] = useState([]);
   const [categories, setCategories] = useState([]);
-  const [users, setUsers] = useState([]);
   const [loading, setLoading] = useState(true);
   const [searchInput, setSearchInput] = useState(searchParams.get("search") || "");
 
@@ -49,6 +45,7 @@ export default function Tasks() {
     priority: searchParams.get("priority") || "",
     assigned_to: searchParams.get("assigned_to") || "",
     search: searchParams.get("search") || "",
+    tag: searchParams.get("tag") || "",
   };
 
   function updateFilter(key, value) {
@@ -62,13 +59,7 @@ export default function Tasks() {
   useEffect(() => {
     api.get("/task-templates").then(({ data }) => setTemplates(data)).catch(() => {});
     api.get("/task-filters").then(({ data }) => setSavedFilters(data)).catch(() => {});
-    Promise.all([listProjects(), listCategories(), listUsers()]).then(
-      ([p, c, u]) => {
-        setProjects(p);
-        setCategories(c);
-        setUsers(u);
-      }
-    ).catch((err) => setError(errorMessage(err)));
+    listCategories().then(setCategories).catch((err) => setError(errorMessage(err)));
   }, []);
 
   useEffect(() => {
@@ -127,8 +118,9 @@ export default function Tasks() {
       <div className="mb-4 flex flex-wrap items-center gap-2">
         <Button variant={view === "list" ? "primary" : "secondary"} onClick={() => setView("list")}>List</Button>
         <Button variant={view === "board" ? "primary" : "secondary"} onClick={() => setView("board")}>Kanban</Button>
-        <Button variant="secondary" onClick={saveFilter}>Save filter</Button>
+        <Button variant="secondary" onClick={saveFilter}>Save filter</Button><Link className="text-sm text-accent" to="/settings?section=tasks">Manage templates</Link>
         <select aria-label="Saved filters" className="rounded-lg border border-border bg-surface p-2 text-sm" value="" onChange={(e) => { const filter = savedFilters.find((f) => f.id === Number(e.target.value)); if (filter) { setSearchParams(filter.filters); setSearchInput(filter.filters.search || ""); } }}><option value="">Saved filters</option>{savedFilters.map((filter) => <option key={filter.id} value={filter.id}>{filter.name}</option>)}</select>
+        {savedFilters.length > 0 && <select aria-label="Remove saved filter" value="" className="rounded-lg border border-border bg-surface p-2 text-sm" onChange={async (e) => { const id = Number(e.target.value); const filter = savedFilters.find((row) => row.id === id); if (!filter || !window.confirm(`Remove saved filter ${filter.name}?`)) return; try { await api.delete(`/task-filters/${id}`); setSavedFilters(savedFilters.filter((row) => row.id !== id)); } catch (err) { setError(errorMessage(err)); } }}><option value="">Remove saved filter…</option>{savedFilters.map((row) => <option key={row.id} value={row.id}>{row.name}</option>)}</select>}
       </div>
 
       <div className="mb-5 flex flex-wrap items-center gap-2">
@@ -142,16 +134,7 @@ export default function Tasks() {
           />
         </div>
 
-        <Select
-          value={filters.project_id}
-          onChange={(e) => updateFilter("project_id", e.target.value)}
-          className="w-auto"
-        >
-          <option value="">All Projects</option>
-          {projects.map((p) => (
-            <option key={p.id} value={p.id}>{p.name}</option>
-          ))}
-        </Select>
+        <SearchSelect label="Project filter" endpoint="/projects/" value={filters.project_id} onChange={(value) => updateFilter("project_id", value)} />
 
         <Select
           value={filters.category_id}
@@ -186,16 +169,8 @@ export default function Tasks() {
           <option value="high">High</option>
         </Select>
 
-        <Select
-          value={filters.assigned_to}
-          onChange={(e) => updateFilter("assigned_to", e.target.value)}
-          className="w-auto"
-        >
-          <option value="">Everyone</option>
-          {users.map((u) => (
-            <option key={u.id} value={u.id}>{u.name}</option>
-          ))}
-        </Select>
+        <SearchSelect label="Assignee filter" endpoint="/directory/users" value={filters.assigned_to} onChange={(value) => updateFilter("assigned_to", value)} />
+        <input aria-label="Tag filter" className="rounded-lg border border-border bg-surface p-2 text-sm" placeholder="Exact tag" maxLength={50} value={filters.tag} onChange={(e) => updateFilter("tag", e.target.value)} />
       </div>
 
       {error && <p role="alert" className="mb-4 text-priority-high">{error}</p>}
@@ -203,7 +178,7 @@ export default function Tasks() {
       {view === "list" && selected.length > 0 && <div className="mb-4 flex flex-wrap items-center gap-3 rounded-lg border border-border bg-surface p-3"><span className="text-sm">{selected.length} selected</span>
         <select aria-label="Bulk status" disabled={busy} value="" onChange={(e) => bulkChange("status", e.target.value)} className="rounded border bg-bg p-2"><option value="">Change status</option>{["todo", "in_progress", "done"].map((v) => <option key={v} value={v}>{v.replace("_", " ")}</option>)}</select>
         <select aria-label="Bulk priority" disabled={busy} value="" onChange={(e) => bulkChange("priority", e.target.value)} className="rounded border bg-bg p-2"><option value="">Change priority</option>{["low", "medium", "high"].map((v) => <option key={v}>{v}</option>)}</select>
-        <select aria-label="Bulk assignee" disabled={busy} value="choose" onChange={(e) => bulkChange("assigned_to", e.target.value)} className="rounded border bg-bg p-2"><option value="choose" disabled>Assign to</option><option value="">Unassigned</option>{users.map((u) => <option key={u.id} value={u.id}>{u.name}</option>)}</select>
+        {can("tasks.assign") && <><SearchSelect label="Bulk assignee" endpoint="/directory/users" disabled={busy} value="" onChange={(value) => bulkChange("assigned_to", value)} /><Button variant="secondary" disabled={busy} onClick={() => bulkChange("assigned_to", "")}>Unassign</Button></>}
         <select aria-label="Bulk category" disabled={busy} value="choose" onChange={(e) => bulkChange("category_id", e.target.value)} className="rounded border bg-bg p-2"><option value="choose" disabled>Change category</option><option value="">None</option>{categories.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}</select>
       </div>}
       {view === "board" ? <TaskBoard filters={filters} refreshKey={refreshKey} /> : loading ? (
@@ -252,7 +227,7 @@ export default function Tasks() {
 
       {showCreate && (
         <Modal title="New Tasks" width="max-w-3xl" onClose={() => setShowCreate(false)}>
-          <MultiTaskComposer projects={projects} categories={categories} users={users} templates={templates}
+          <MultiTaskComposer searchable categories={categories} templates={templates} allowAssign={can("tasks.assign")}
             allowClient={can("clients.view")} defaultClient={filters.client_id}
             onCancel={() => setShowCreate(false)} onCreated={() => { setShowCreate(false); setRefreshKey((v) => v + 1); }} />
         </Modal>

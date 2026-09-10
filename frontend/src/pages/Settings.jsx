@@ -2,6 +2,7 @@ import { useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import Button from "../components/Button";
 import RoleSettings from "../components/RoleSettings";
+import TaskTemplates from "../components/TaskTemplates";
 import { CompanySettings, ReminderSettings, JobHistory, SystemSettings } from "../components/OperationsSettings";
 import { useResource } from "../hooks/useResource";
 import { useAuth } from "../hooks/useAuth";
@@ -53,6 +54,7 @@ export default function Settings() {
     {selected === "roles" && <RoleSettings />}
     {selected === "users" && <section className="rounded-xl border border-border bg-surface p-5"><h2 className="mb-3 font-semibold">Authentication accounts</h2><p className="mb-4 text-sm text-ink-muted">Manage login accounts separately from optional employee profiles. Deactivation preserves linked history.</p><Link className="text-accent" to="/team">Manage users</Link></section>}
     {selected === "tasks" && <section className="space-y-3 rounded-xl border border-border bg-surface p-5"><h2 className="font-semibold">Task configuration</h2><p className="text-sm text-ink-muted">Manage task categories, reusable tags, templates, saved filters and recurrence from the task workspace.</p><div className="flex flex-wrap gap-4"><Link className="text-accent" to="/categories">Task categories</Link><Link className="text-accent" to="/tasks">Open task workspace</Link></div></section>}
+    {selected === "tasks" && <TaskTemplates />}
     {selected === "clients" && <><ProductCatalog /><p className="mt-5 text-sm text-ink-muted">Products are shared by client installations and subscription plans. Client statuses and CRM pipeline stages retain the validated lifecycle rules.</p></>}
     {selected === "support" && <CatalogSettings title="Support Category" endpoint="/support/categories" fields={[{ key: "name", label: "Name", required: true, maxLength: 100 }, { key: "sla_hours", label: "Normal-priority SLA (hours)", type: "number", min: 1, default: 24, required: true }, { key: "is_active", label: "Active", type: "checkbox", default: true }]} />}
     {selected === "subscriptions" && <CatalogSettings title="Subscription Plan" endpoint="/plans" fields={planFields} defaults={{ currency: context.data?.default_currency }} />}

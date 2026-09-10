@@ -7,6 +7,7 @@ from app import models  # noqa: F401  (registers all tables on Base.metadata)
 from app.config import settings
 from app.database import engine
 from app.utils.migrations import require_schema_current
+from app.utils.request_limits import RequestBodyLimit
 from app.routers import attachments, auth, categories, comments, dashboard, projects, tasks, users
 from app.routers import platform
 from app.routers import task_v2
@@ -25,13 +26,14 @@ async def lifespan(app: FastAPI):
 
 app = FastAPI(
     title="WorkForge API",
-    description="Internal business management system - tasks, projects, and teams.",
-    version="1.0.0",
+    description="Internal operations: work, customers, support, finance, team and shared resources.",
+    version="2.0.0",
     lifespan=lifespan,
 )
 
 # In local dev the frontend runs on Vite's default port. In production, set
 # CORS_ORIGINS in your environment to your deployed frontend's URL.
+app.add_middleware(RequestBodyLimit, max_bytes=(settings.max_upload_mb + 1) * 1024 * 1024)
 app.add_middleware(
     CORSMiddleware,
     allow_origins=settings.cors_origins_list,

@@ -32,6 +32,8 @@ def get_current_user(
         user_id = int(user_id)
     except (TypeError, ValueError):
         raise credentials_exception
+    if not 0 < user_id <= 2147483647:
+        raise credentials_exception
     user = db.query(User).filter(User.id == user_id).first()
     if user is None or not user.is_active:
         raise credentials_exception

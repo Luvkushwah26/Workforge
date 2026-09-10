@@ -40,8 +40,8 @@ export async function deleteTask(id) {
   await api.delete(`/tasks/${id}`);
 }
 
-export async function listComments(taskId) {
-  const { data } = await api.get(`/tasks/${taskId}/comments`);
+export async function listComments(taskId, params = {}) {
+  const { data } = await api.get(`/tasks/${taskId}/comments`, { params });
   return data;
 }
 
@@ -50,8 +50,8 @@ export async function addComment(taskId, content) {
   return data;
 }
 
-export async function listAttachments(taskId) {
-  const { data } = await api.get(`/tasks/${taskId}/attachments`);
+export async function listAttachments(taskId, params = {}) {
+  const { data } = await api.get(`/tasks/${taskId}/attachments`, { params });
   return data;
 }
 
