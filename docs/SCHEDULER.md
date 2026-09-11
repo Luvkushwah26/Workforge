@@ -1,6 +1,6 @@
 # Operational scheduler
 
-WorkForge uses one explicit entry point, run from `backend/` in the intended environment:
+Guru GlobalHQ uses one explicit entry point, run from `backend/` in the intended environment:
 
 ```sh
 .venv/bin/python run_jobs.py --limit 25

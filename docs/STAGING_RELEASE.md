@@ -7,7 +7,7 @@ This is a procedure for a separately authorized staging environment. It does not
 1. Check out the recorded release commit. Provision a separate PostgreSQL 18 database, a separate upload directory, Python 3.13 and Node.js 24. Confirm the staging database's hostname/database independently before running any command; never infer safety from the variable's name.
 2. Configure an untracked environment from `backend/.env.example`. Use a fresh high-entropy JWT signing key, staging-only database credentials and explicit staging frontend CORS origin. Set `BUSINESS_TIMEZONE`, `UPLOAD_DIR`, company details and currency deliberately. `VITE_API_URL` is public build configuration; never put secrets in frontend variables.
 3. Install `backend/requirements-dev.txt` in a new virtual environment and run `npm ci` in `frontend/`. For the runtime use `requirements.txt`; development tools are not required by the API.
-4. Restore a previously approved database/upload backup into the isolated staging targets if rehearsing existing-data adoption. Protect copied personal data with the same access restrictions as the source. Disable outbound integrations and schedules during restoration; the WorkForge worker does not run on startup.
+4. Restore a previously approved database/upload backup into the isolated staging targets if rehearsing existing-data adoption. Protect copied personal data with the same access restrictions as the source. Disable outbound integrations and schedules during restoration; the Guru GlobalHQ worker does not run on startup.
 
 ## Rehearse migrations
 
@@ -55,3 +55,7 @@ Use PostgreSQL 18-compatible client tools. Credentials belong in protected servi
 Keep the previous app/build artifacts and the consistent database/upload recovery point. If validation fails, leave staging isolated and investigate; prefer a reviewed forward fix for additive migrations. Do not blindly run `alembic downgrade` or run old code against an unreviewed newer schema. When restoration is necessary, restore into another isolated target first, validate it with the matching application version, then follow an explicitly approved environment switch. Preserve intervening financial/history records for reconciliation; never silently erase post-backup business transactions.
 
 Staging acceptance requires the checks above, operator confirmation of proxy/storage/backup behavior and business review of permissions, attendance and billing defaults. Passing local release checks means **ready to validate staging**, not permission to deploy production.
+
+## Branding-only candidate
+
+For the Guru GlobalHQ branding checkpoint after `f0e6150`, use the new recorded release commit with this same procedure and existing technical configuration. Rebuild the frontend and restart the backend through the normal approved process so public metadata/default labels are refreshed. No branding migration or data backfill is required; the head remains `0009_release_indexes`. Keep existing hostnames, environment variable names, service paths, browser persistence keys and ClassGuru integration identifiers. Verify login/sidebar/Settings/browser title, report filenames and the invoice product footer in staging. Configured company identities and historical invoice issuers are intentionally retained. Existing staging acceptance and later production authorization requirements still apply.

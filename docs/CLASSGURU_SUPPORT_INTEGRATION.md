@@ -1,6 +1,6 @@
 # ClassGuru support integration
 
-This repository implements the **WorkForge API** and an example PHP client. It does not contain or modify ClassGuru. Use a development installation and the authorized development WorkForge backend for integration testing.
+This repository implements the **Guru GlobalHQ API** and an example PHP client. It does not contain or modify ClassGuru. Use a development installation and the authorized development Guru GlobalHQ backend for integration testing.
 
 ## Provisioning and authentication
 
@@ -35,7 +35,7 @@ Staff can `POST /clients/{client_id}/integration-credentials/{id}/rotate` to iss
 }
 ```
 
-`external_client_id` must match the credential's WorkForge client code. It is not the database primary key. `request_id` (1–120 characters) must be saved by ClassGuru **before** submission and reused for retries. Subject is 1–200 characters; description 1–20,000. Priorities are `low`, `normal`, `high`, `urgent`. Category names are configurable; seeded names include General, ClassGuru, Biometric, WhatsApp, Mobile App, Server and Billing. Contact, domain and metadata are optional. Metadata permits up to 20 string fields, keys up to 100 characters and values up to 1,000; credential-like keys are rejected. Do not submit secrets in any field.
+`external_client_id` must match the credential's Guru GlobalHQ client code. It is not the database primary key. `request_id` (1–120 characters) must be saved by ClassGuru **before** submission and reused for retries. Subject is 1–200 characters; description 1–20,000. Priorities are `low`, `normal`, `high`, `urgent`. Category names are configurable; seeded names include General, ClassGuru, Biometric, WhatsApp, Mobile App, Server and Billing. Contact, domain and metadata are optional. Metadata permits up to 20 string fields, keys up to 100 characters and values up to 1,000; credential-like keys are rejected. Do not submit secrets in any field.
 
 First submission returns **201**; an identical retry returns **200** with `Idempotent-Replay: true`. The uniqueness boundary is `(client_id, request_id)`, including across credential rotation. Reusing the ID with a different validated payload returns **409**. A client row lock and database unique constraint prevent concurrent duplicate creation. There are no partial ticket/activity writes on failure.
 
@@ -70,7 +70,7 @@ All endpoints below use the same bearer key and reject tickets belonging to anot
 
 Internal staff notes are excluded by SQL filters **and** separate response schemas. Staff-only attachment names, metadata and bytes are also excluded. External attachments are public to that client's integration; staff uploads default to staff-only until explicitly shared at upload time. Closed/resolved tickets must be reopened by staff before public replies/uploads. A client reply moves Waiting for Client to In Progress. Reply/upload POSTs do not implement creation idempotency; handle their retries separately.
 
-Default upload maximum is 10 MB (`MAX_UPLOAD_MB`). Allowed extensions: jpg/jpeg/png/gif/webp, PDF, ZIP, doc/docx/xls/xlsx/ppt/pptx, txt. New files receive random stored names, bounded streaming size checks, extension/content checks and authenticated attachment downloads. Storage is shared with WorkForge Documents; files are not executed or archive-extracted. See [attachment transition](ATTACHMENT_TRANSITION.md).
+Default upload maximum is 10 MB (`MAX_UPLOAD_MB`). Allowed extensions: jpg/jpeg/png/gif/webp, PDF, ZIP, doc/docx/xls/xlsx/ppt/pptx, txt. New files receive random stored names, bounded streaming size checks, extension/content checks and authenticated attachment downloads. Storage is shared with Guru GlobalHQ Documents; files are not executed or archive-extracted. See [attachment transition](ATTACHMENT_TRANSITION.md).
 
 ## Errors and PHP example
 
@@ -90,4 +90,4 @@ Errors use FastAPI's `{ "detail": ... }` shape; validation detail may be a row/f
 
 See [examples/classguru_support.php](../examples/classguru_support.php). Configure `WORKFORGE_API_URL`, `WORKFORGE_INTEGRATION_KEY` and `WORKFORGE_CLIENT_CODE` on the ClassGuru server. The example checks TLS, rejects redirects, sets timeouts and never logs credentials. Its CLI example requires an explicit stable request ID; it does not modify ClassGuru or automatically submit tickets when included.
 
-The example requires PHP 8+ with cURL. M9 validated syntax and actual create/retry/read/reply requests using PHP 8.5.10 against the isolated synthetic local WorkForge API; internal staff notes remained invisible and the temporary credential was revoked afterward. `allowLocalHttp` is for explicitly enabled loopback testing only. Use the normal HTTPS default on a real installation. The complete request limit is `MAX_UPLOAD_MB + 1` MiB, including multipart overhead; individual files retain their configured limit.
+The example requires PHP 8+ with cURL. M9 validated syntax and actual create/retry/read/reply requests using PHP 8.5.10 against the isolated synthetic local Guru GlobalHQ API; internal staff notes remained invisible and the temporary credential was revoked afterward. `allowLocalHttp` is for explicitly enabled loopback testing only. Use the normal HTTPS default on a real installation. The complete request limit is `MAX_UPLOAD_MB + 1` MiB, including multipart overhead; individual files retain their configured limit.

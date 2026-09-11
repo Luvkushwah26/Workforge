@@ -1,4 +1,4 @@
-# WorkForge V2 Progress
+# Guru GlobalHQ V2 Progress
 
 Updated: 2026-09-10. **V2 is incomplete. This is an isolated development checkpoint, not deployable release approval.**
 
@@ -277,3 +277,18 @@ The accumulated backend process completed successfully and its final result was 
 README, migration, task, integration, finance, team, scheduler, security and staging/backup/rollback guides are finalized. M1–M8 commits remain intact, with M8 final checkpoint **`d7e070c`**. The M9 release commit immediately following this record contains the complete validated changes; resolve its exact hash with `git log -1 --oneline` rather than embedding a self-referential hash.
 
 **Release assessment: READY FOR STAGING.** Next work is the isolated staging acceptance procedure in `docs/STAGING_RELEASE.md`: separate database/uploads/secrets, restored-copy validation/adoption where required, upgrade/head/drift checks, tests, Apache/private-upload checks, synthetic role/finance/ClassGuru/job smoke and backup restoration. No development milestone remains incomplete. Live production/VPS deployment and production database migration remain unauthorized and were not performed.
+
+## Public branding checkpoint — 2026-09-12
+
+Validated M9 release candidate **`f0e6150`** is the parent of this branding-only checkpoint. The public product name is **Guru GlobalHQ**. No M1–M9 functionality was reimplemented. The commit containing this record is the new release candidate; resolve its exact hash with `git log -1 --oneline` after committing.
+
+- Inventory: all 257 original tracked files, including hidden configuration, inspected before edits; 114 case-insensitive matches on 104 lines classified. The final source inventory and every intentionally retained occurrence are in `BRANDING_RENAME.md`.
+- Updated login/sidebar/search/Settings/directory copy, browser title/application metadata, API documentation title, report download names, new unconfigured company default, operator/example messages and current product documentation. Invoice output labels the issuer separately and adds a product footer. Existing issuer snapshots/fallback, configured company data, APIs, auth/session keys, domains, environment variables and deployment paths remain intact.
+- Affected PostgreSQL backend tests: **4 passed, 0 failed, 0 skipped**, 125.32 seconds. Coverage includes branding/defaults, unchanged service contract, configured issuer retention, login, report authorization and immutable invoice snapshots. Two existing upstream test-library deprecations remain (Starlette httpx adapter and AnyIO BlockingPortal alias). Initial network-denied setup did not reach the database; the authorized rerun passed.
+- Full frontend: **30 passed** in 16 files (`npm test -- --maxWorkers=2`), clean lint and successful production build. The initial unconstrained run had four five-second test timeouts; bounding worker concurrency passed without changing assertions or application behavior.
+- Localhost desktop **1440px** and mobile **390px**: actual login, browser title/meta, dashboard, sidebar, Settings and mobile navigation passed; no page errors or horizontal overflow. Existing token/preferences keys continue working.
+- Browser Print/Save PDF: A4 and Letter retain all 45 synthetic line items, quantities/rates, client/dates/totals/status/balance across three pages. New document title/footer verified; first/final pages visually checked for branding/layout. No server PDF generator or financial-record mutation was introduced.
+- Read-only development verification: current = sole head **`0009_release_indexes`**, `alembic check` clean, startup guard passed. Every migration file is byte-for-byte unchanged; no new migration, public-data update or database reset. Tests used isolated schemas and browser checks used the existing owned synthetic schema.
+- Dependency manifests/locks are unchanged from the clean M9 advisory scans. `git diff --check` and tracked/new-file secret scan passed. Evidence logs remain outside the repository under `../../../work/branding-*`.
+
+Branding is complete and ready for the existing release procedure, with the same staging acceptance requirements as M9. Follow `STAGING_RELEASE.md`; no production access, deployment, push, domain change or scheduler configuration was performed. No branding blocker remains.

@@ -2,7 +2,7 @@
 @import "tailwindcss";
 
 /*
-  WorkForge design tokens.
+  Guru GlobalHQ design tokens.
   Dark mode is the only mode for V1 (per the brief) so these are defined
   directly rather than behind a `.dark` class - flip that later if a light
   theme gets added.

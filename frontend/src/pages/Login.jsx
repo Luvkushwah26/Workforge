@@ -39,7 +39,7 @@ export default function Login() {
             <Flame size={22} strokeWidth={2.5} />
           </div>
           <div className="text-center">
-            <h1 className="font-display text-lg font-semibold text-ink">WorkForge</h1>
+            <h1 className="font-display text-lg font-semibold text-ink">Guru GlobalHQ</h1>
             <p className="text-sm text-ink-muted">Sign in to your workspace</p>
           </div>
         </div>

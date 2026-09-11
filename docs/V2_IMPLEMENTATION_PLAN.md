@@ -1,4 +1,4 @@
-# WorkForge V2 Implementation Plan
+# Guru GlobalHQ V2 Implementation Plan
 
 ## Baseline and boundaries
 

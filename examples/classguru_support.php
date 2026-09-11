@@ -1,7 +1,7 @@
 <?php
 declare(strict_types=1);
 
-/** WorkForge-side integration example. Include from a server-side ClassGuru module. */
+/** Guru GlobalHQ-side integration example. Include from a server-side ClassGuru module. */
 final class WorkForgeSupportClient
 {
     private string $baseUrl;
@@ -16,7 +16,7 @@ final class WorkForgeSupportClient
         $local = in_array($parts['host'] ?? '', ['localhost', '127.0.0.1', '::1'], true);
         if (!$parts || !isset($parts['host']) || isset($parts['user']) || isset($parts['pass']) ||
             (($parts['scheme'] ?? '') !== 'https' && !($allowLocalHttp && $local && ($parts['scheme'] ?? '') === 'http'))) {
-            throw new InvalidArgumentException('Configure an HTTPS WorkForge API URL.');
+            throw new InvalidArgumentException('Configure an HTTPS Guru GlobalHQ API URL.');
         }
         if ($apiKey === '' || $clientCode === '' || preg_match('/[\r\n]/', $apiKey)) {
             throw new InvalidArgumentException('Configure the integration key and client code securely.');
@@ -75,11 +75,11 @@ final class WorkForgeSupportClient
         $status = (int) curl_getinfo($curl, CURLINFO_HTTP_CODE);
         unset($curl); // PHP 8+ CurlHandle releases resources when it leaves scope.
         if ($body === false) {
-            throw new RuntimeException('WorkForge request failed. Retry ticket creation with the same request ID.');
+            throw new RuntimeException('Guru GlobalHQ request failed. Retry ticket creation with the same request ID.');
         }
         if ($status < 200 || $status >= 300) {
             // Avoid logging keys, headers, request bodies or copied client content.
-            throw new RuntimeException('WorkForge returned HTTP ' . $status . '. Consult the integration error table.');
+            throw new RuntimeException('Guru GlobalHQ returned HTTP ' . $status . '. Consult the integration error table.');
         }
         return json_decode($body, true, 512, JSON_THROW_ON_ERROR);
     }

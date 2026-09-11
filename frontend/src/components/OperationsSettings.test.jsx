@@ -9,7 +9,7 @@ import RoleSettings from "./RoleSettings";
 vi.mock("../services/api", () => ({ default: { get: vi.fn(), put: vi.fn(), post: vi.fn() } }));
 
 test("company settings retain failed edits and send typed non-secret fields", async () => {
-  api.get.mockResolvedValue({ data: { name: "WorkForge", legal_name: "", address: "", phone: "", email: null, website: null, tax_id: "", default_currency: "INR" } });
+  api.get.mockResolvedValue({ data: { name: "Guru GlobalHQ", legal_name: "", address: "", phone: "", email: null, website: null, tax_id: "", default_currency: "INR" } });
   api.put.mockRejectedValueOnce(new Error("Save failed")).mockResolvedValue({ data: {} });
   const user = userEvent.setup(); render(<MemoryRouter><CompanySettings /></MemoryRouter>);
   await user.click(await screen.findByRole("button", { name: "Edit Company" }));

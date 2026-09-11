@@ -1,8 +1,8 @@
-# WorkForge Repository Instructions
+# Guru GlobalHQ Repository Instructions
 
 ## Product
 
-WorkForge is a live internal business-management application that is being expanded from a task-management system into a broader internal operations platform.
+Guru GlobalHQ is a live internal business-management application that is being expanded from a task-management system into a broader internal operations platform.
 
 Do not rename the product unless explicitly instructed.
 
@@ -233,7 +233,7 @@ Add new settings to .env.example with safe placeholder values.
 
 The ClassGuru codebase is a different application and is not part of this repository unless explicitly supplied.
 
-Implement the WorkForge-side support integration API and documentation/sample PHP integration here.
+Implement the Guru GlobalHQ-side support integration API and documentation/sample PHP integration here.
 
 Do not pretend to modify ClassGuru source files that are not present.
 
@@ -243,7 +243,7 @@ Do not expose unauthenticated ticket-creation endpoints to arbitrary callers.
 
 ## Scope
 
-This is WorkForge V2.
+This is Guru GlobalHQ V2.
 
 The complete target scope includes:
 

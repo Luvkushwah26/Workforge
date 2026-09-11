@@ -7,7 +7,7 @@ from app.utils.migrations import require_schema_current
 
 
 def main():
-    parser = argparse.ArgumentParser(description="Process bounded WorkForge recurrence and due reminders")
+    parser = argparse.ArgumentParser(description="Process bounded Guru GlobalHQ recurrence and due reminders")
     parser.add_argument("--limit", type=int, choices=range(1, 101), default=25, metavar="1-100")
     args = parser.parse_args()
     require_schema_current(engine)

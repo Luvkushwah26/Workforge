@@ -39,7 +39,7 @@ export default function Sidebar({ onNavigate }) {
           <Flame size={16} strokeWidth={2.5} />
         </div>
         <span className="font-display text-[15px] font-semibold tracking-tight text-ink">
-          WorkForge
+          Guru GlobalHQ
         </span>
       </div>
 
