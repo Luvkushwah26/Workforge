@@ -14,7 +14,7 @@ test("global search navigates to bounded grouped results and entity links", asyn
   const user = userEvent.setup();
   render(<MemoryRouter><GlobalSearch /><Routes><Route path="/" element={<p>Search your workspace</p>} /><Route path="/search" element={<Search />} /></Routes></MemoryRouter>);
   await user.type(screen.getByLabelText("Global search"), "Needle");
-  await user.click(screen.getByRole("button", { name: "Search Guru GlobalHQ" }));
+  await user.click(screen.getByRole("button", { name: "Search WorkForge" }));
   expect(await screen.findByRole("link", { name: "Needle task" })).toHaveAttribute("href", "/tasks/3");
   await user.click(screen.getByRole("button", { name: "More Tasks" }));
   await waitFor(() => expect(api.get).toHaveBeenLastCalledWith("/search", { params: { q: "Needle", resource: "task", offset: 5, limit: 5 } }));

@@ -70,7 +70,7 @@ def report_detail(module: str, start: date, end: date, format: str = Query("json
     if format == "csv":
         audit(db, user, "report.exported", "report", module=module, start=str(start), end=str(end))
         db.commit()
-        return Response(report_csv(data), media_type="text/csv; charset=utf-8", headers={"Content-Disposition": f'attachment; filename="guru-globalhq-{module}-{start}-{end}.csv"', "Cache-Control": "no-store"})
+        return Response(report_csv(data), media_type="text/csv; charset=utf-8", headers={"Content-Disposition": f'attachment; filename="workforge-{module}-{start}-{end}.csv"', "Cache-Control": "no-store"})
     return data
 
 

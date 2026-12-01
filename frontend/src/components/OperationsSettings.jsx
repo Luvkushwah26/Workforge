@@ -19,7 +19,7 @@ const reminderFields = [{ key: "enabled", label: "Enable due-event notifications
   ...[["subscription_days", "Subscription notice (days)"], ["invoice_days", "Invoice notice (days)"], ["support_hours", "Support SLA notice (hours)"], ["asset_days", "Asset renewal notice (days)"]].map(([key, label]) => ({ key, label, type: "number", min: 0, required: true }))];
 
 export function CompanySettings({ onSaved }) {
-  return <Configuration onSaved={onSaved} title="Company" endpoint="/settings/company" fields={companyFields} note="Issuer details are copied into invoices when saved and finalized on issue. Changes here never rewrite issued invoices. Existing invoices retain their original issuer identity." />;
+  return <Configuration onSaved={onSaved} title="Company" endpoint="/settings/company" fields={companyFields} note="Issuer details are copied into invoices when saved and finalized on issue. Changes here never rewrite issued invoices. Existing invoices retain their original WorkForge issuer." />;
 }
 export function ReminderSettings() {
   return <Configuration title="Operational Reminders" endpoint="/settings/reminders" fields={reminderFields} note="One scheduled worker sends these in-app reminders. Changing a notice window does not resend already processed events. Recurring tasks continue when reminders are disabled." />;

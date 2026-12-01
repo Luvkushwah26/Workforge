@@ -1,4 +1,4 @@
-# Guru GlobalHQ V2 Final Requirement Audit
+# WorkForge V2 Final Requirement Audit
 
 Audit started 2026-09-10 from **`d7e070c`**, after M8's recovered **66 passed / 0 failed / 0 skipped** backend gate, 23 frontend tests, lint/build, desktop/mobile and PostgreSQL preservation checks. Final development head: **`0009_release_indexes`**. No production access or deployment.
 
@@ -118,11 +118,3 @@ Local evidence lives outside Git under `../../../work/`: `v2-m9-full-pytest.log`
 No required item remains PARTIAL, MISSING or BLOCKED. Operational defaults are explicit: one daily attendance session; full-day leave without payroll/balance accrual; plain-text internal articles; prefix global search; bounded calendar/report ranges; currencies kept separate without conversion; in-app notifications only; manual subscription renewal and payment recording; one invoice per payment; browser-generated PDF; no payment gateway, outbound messaging or ClassGuru-source changes. These match the agreed initial V2 scope rather than placeholders.
 
 Local validation does not verify the live VPS, real Apache rules, production backup restoration or a real ClassGuru installation. Those are staging acceptance actions, not development credentials to request or production experiments to perform. The recommended next step is the exact isolated procedure in [STAGING_RELEASE.md](STAGING_RELEASE.md): provision separate database/uploads/secrets, restore an approved copy, validate/adopt only if unversioned, upgrade to the sole head, run tests and proxy/storage/role/finance/integration/job smoke checks, verify backup restoration, then obtain a separate deployment decision. **Do not deploy production from this task.**
-
-## Public branding follow-up — 2026-09-12
-
-The branding-only checkpoint following validated candidate **`f0e6150`** changes the public name to **Guru GlobalHQ**. The M9 scope classification remains **72 PASS, 0 PARTIAL, 0 MISSING, 0 BLOCKED**. Its full 75-test backend result above remains the baseline; this follow-up ran four affected PostgreSQL regressions (all passed, zero skips), all 30 frontend tests, lint/build and desktop/mobile branding smoke. It did not claim a new full backend run.
-
-The public copy, metadata, CSV filenames and print footer passed verification. A4/Letter print content and branding layout passed. Current and sole head remain `0009_release_indexes`, drift is clean and migration files are unchanged. Stable technical identifiers and financial issuer history are intentionally preserved. See [BRANDING_RENAME.md](BRANDING_RENAME.md) for the complete remaining-occurrence list and validation details.
-
-The existing **READY FOR STAGING** assessment remains valid. Use the commit containing this follow-up as the candidate for the existing staging acceptance procedure; production was not deployed.

@@ -12,7 +12,7 @@ Logout discards the browser's token. It is not a server-side token blacklist; a 
 
 Search/calendar/reports/dashboard/activity use permission-filtered SQL, bounded results and the same HR/private-knowledge restrictions as resource views. Notifications reauthorize retained records at read time and on mark-read/mark-all-read; a revoked grant does not expose old task/HR/document content through notification history or counts. Private employee documents require referenced-entity access even for the uploader. Support internal notes and internal knowledge links never enter external serializers.
 
-Guru GlobalHQ is an internal organization application. Internal domain permissions can authorize access across clients; a client ID is not a separate authentication tenant. External ClassGuru credentials are strictly client scoped, and financial writes validate invoice/payment/subscription/client relationships. Tests cover direct-ID denial, mismatched clients, live revocation and private aggregate/export paths.
+WorkForge is an internal organization application. Internal domain permissions can authorize access across clients; a client ID is not a separate authentication tenant. External ClassGuru credentials are strictly client scoped, and financial writes validate invoice/payment/subscription/client relationships. Tests cover direct-ID denial, mismatched clients, live revocation and private aggregate/export paths.
 
 ## Integration and storage
 

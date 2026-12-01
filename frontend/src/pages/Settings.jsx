@@ -38,7 +38,7 @@ export default function Settings() {
     catch (err) { setError(errorMessage(err)); }
     finally { setSaving(false); }
   }
-  return <div><PageHeader title="Settings" subtitle="Make Guru GlobalHQ feel like your workspace." />
+  return <div><PageHeader title="Settings" subtitle="Make WorkForge feel like your workspace." />
     <nav aria-label="Settings sections" className="mb-6 flex flex-wrap gap-2">{sections.map(([key, label]) => <Button key={key} variant={selected === key ? "primary" : "ghost"} onClick={() => setParams({ section: key })}>{label}</Button>)}</nav>
     {["appearance", "notifications"].includes(selected) && <section className="max-w-xl space-y-5 rounded-xl border border-border bg-surface p-6">
       <h2 className="font-display font-semibold">{selected === "appearance" ? "Appearance" : "Notification Preferences"}</h2>

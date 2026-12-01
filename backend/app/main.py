@@ -25,7 +25,7 @@ async def lifespan(app: FastAPI):
 
 
 app = FastAPI(
-    title="Guru GlobalHQ API",
+    title="WorkForge API",
     description="Internal operations: work, customers, support, finance, team and shared resources.",
     version="2.0.0",
     lifespan=lifespan,

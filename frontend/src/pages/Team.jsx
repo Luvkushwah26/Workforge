@@ -73,7 +73,7 @@ export default function Team() {
     <div>
       <PageHeader
         title="Team"
-        subtitle="Everyone with access to Guru GlobalHQ."
+        subtitle="Everyone with access to WorkForge."
         action={
           <Button onClick={() => setShowCreate(true)}>
             <Plus size={16} /> Add Member

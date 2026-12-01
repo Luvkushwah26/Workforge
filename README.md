@@ -1,6 +1,4 @@
-# Guru GlobalHQ
-
-The public product brand is Guru GlobalHQ. This branding-only update follows validated release candidate `f0e6150`; it requires no database migration. Existing domains, environment variables, integration identifiers and financial issuer history remain unchanged. See [branding inventory and validation](docs/BRANDING_RENAME.md) for the retained identifiers and release evidence.
+# WorkForge
 
 Internal business operations application built with FastAPI, SQLAlchemy, PostgreSQL, React, Vite and Tailwind CSS v4. V2 extends the existing V1 application with customers/CRM, helpdesk, subscriptions/finance, team/resources and shared operations. V1 authentication, task APIs and attachment records remain compatible. See the [requirement audit](docs/V2_FINAL_AUDIT.md), [implementation plan](docs/V2_IMPLEMENTATION_PLAN.md) and [exact progress](docs/V2_PROGRESS.md) for the tested `dev-v2` checkpoint.
 

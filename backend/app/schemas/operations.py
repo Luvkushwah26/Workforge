@@ -3,7 +3,7 @@ from pydantic import BaseModel, ConfigDict, EmailStr, Field, HttpUrl
 
 class CompanySettings(BaseModel):
     model_config = ConfigDict(extra="forbid", str_strip_whitespace=True)
-    name: str = Field("Guru GlobalHQ", min_length=1, max_length=200)
+    name: str = Field("WorkForge", min_length=1, max_length=200)
     legal_name: str = Field("", max_length=200)
     address: str = Field("", max_length=2000)
     email: EmailStr | None = None

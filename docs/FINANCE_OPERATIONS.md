@@ -48,7 +48,7 @@ Expense categories are configurable. Expenses retain amount, currency, date, ven
 
 ## Permissions and isolation
 
-Existing internal staff permissions apply globally within Guru GlobalHQ: `subscriptions.view/manage`, `billing.view/manage`, and `expenses.view/manage`. Defaults grant subscriptions to admins/managers and finance/expenses to admins. No new customer authentication scheme is added. Client integration keys only authorize the existing ClassGuru support endpoints and cannot access finance. Cross-client subscription links and caller-supplied payment client IDs are rejected. Archiving a client preserves financial history; settlement of an already-issued invoice remains possible.
+Existing internal staff permissions apply globally within WorkForge: `subscriptions.view/manage`, `billing.view/manage`, and `expenses.view/manage`. Defaults grant subscriptions to admins/managers and finance/expenses to admins. No new customer authentication scheme is added. Client integration keys only authorize the existing ClassGuru support endpoints and cannot access finance. Cross-client subscription links and caller-supplied payment client IDs are rejected. Archiving a client preserves financial history; settlement of an already-issued invoice remains possible.
 
 ## Reminders and operations
 
@@ -59,7 +59,3 @@ The M8 centralized runner adds configurable expiring/expired and due/overdue sta
 Use the normal Alembic upgrade path from `0005_support_documents` to `0006_finance`. M6 is additive and seeds nine expense categories once. Destructive downgrade is disabled to preserve financial history. Back up the database and uploads together, and rehearse upgrades in the dedicated development database. Never reset an existing database to apply this milestone.
 
 M9 revalidated the accumulated financial/concurrency suite at `0009_release_indexes`; existing financial data remained unchanged. The same synthetic 45-line invoice was printed again with the final frontend on A4 and Letter: all required content and all six rendered pages passed inspection. [STAGING_RELEASE.md](STAGING_RELEASE.md) describes consistent database/upload restoration and reconciliation before any later environment switch.
-
-## Public product branding
-
-The product footer and browser/PDF title now identify Guru GlobalHQ. The separate **Issued by** label continues to use the immutable issuer snapshot or historical fallback. A brand rename does not rewrite a legal issuer, saved company configuration, invoice number, pricing or payment history. New unconfigured Company Settings default to Guru GlobalHQ; administrators should still verify the intended legal issuer before issuing new invoices. Printing continues through the browser's Print / Save PDF. The branding checkpoint rechecked the 45-line synthetic invoice on A4 and Letter.

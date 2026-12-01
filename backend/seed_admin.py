@@ -42,7 +42,7 @@ def main():
                 env_values["password"],
             )
         else:
-            print("Create the first Guru GlobalHQ admin account:")
+            print("Create the first WorkForge admin account:")
             name = input("Full name: ").strip()
             username = input("Username: ").strip()
             email = input("Email: ").strip()

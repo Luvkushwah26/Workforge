@@ -30,7 +30,7 @@ export default function Reports() {
     try {
       const response = await api.get(`/reports/${selected}`, { params: { ...applied, format: "csv" }, responseType: "blob" });
       const url = URL.createObjectURL(response.data);
-      const link = document.createElement("a"); link.href = url; link.download = `guru-globalhq-${selected}-${applied.start}-${applied.end}.csv`;
+      const link = document.createElement("a"); link.href = url; link.download = `workforge-${selected}-${applied.start}-${applied.end}.csv`;
       document.body.appendChild(link); link.click(); link.remove(); setTimeout(() => URL.revokeObjectURL(url), 1000);
     } catch (failure) { setError(errorMessage(failure)); }
     finally { setExporting(false); }
