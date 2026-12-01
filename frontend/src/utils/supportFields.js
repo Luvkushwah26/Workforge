@@ -1,0 +1,3 @@
+export const ticketStatuses = ["open", "assigned", "in_progress", "waiting_for_client", "resolved", "closed"];
+export const ticketPriorities = ["low", "normal", "high", "urgent"];
+export const ticketFields = [{ key: "client_id", label: "Client", type: "reference", endpoint: "/support/clients", required: true }, { key: "subject", label: "Subject", required: true }, { key: "description", label: "Description (visible to client)", type: "textarea", required: true }, { key: "category_id", label: "Category", type: "reference", endpoint: "/support/categories", required: true }, { key: "priority", label: "Priority", options: ticketPriorities, default: "normal" }, { key: "assigned_to", label: "Support user", type: "reference", endpoint: "/directory/users" }];

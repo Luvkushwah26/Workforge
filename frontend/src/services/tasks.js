@@ -1,5 +1,15 @@
 import api from "./api";
 
+export async function bulkCreateTasks(tasks) {
+  return (await api.post("/tasks/bulk", { tasks })).data;
+}
+
+export async function pagedTasks(filters = {}) {
+  const params = Object.fromEntries(Object.entries(filters).filter(([, value]) => value !== "" && value != null));
+  const response = await api.get("/tasks/", { params });
+  return { items: response.data, total: Number(response.headers["x-total-count"] || response.data.length) };
+}
+
 // `filters` is a plain object like { project_id, status_filter, priority, search }.
 // Only defined values are sent, so callers don't need to worry about
 // stripping out empty strings themselves.
@@ -30,8 +40,8 @@ export async function deleteTask(id) {
   await api.delete(`/tasks/${id}`);
 }
 
-export async function listComments(taskId) {
-  const { data } = await api.get(`/tasks/${taskId}/comments`);
+export async function listComments(taskId, params = {}) {
+  const { data } = await api.get(`/tasks/${taskId}/comments`, { params });
   return data;
 }
 
@@ -40,8 +50,8 @@ export async function addComment(taskId, content) {
   return data;
 }
 
-export async function listAttachments(taskId) {
-  const { data } = await api.get(`/tasks/${taskId}/attachments`);
+export async function listAttachments(taskId, params = {}) {
+  const { data } = await api.get(`/tasks/${taskId}/attachments`, { params });
   return data;
 }
 

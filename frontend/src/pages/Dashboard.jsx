@@ -1,99 +1,30 @@
-import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
-import { ListTodo, Clock, CheckCircle2, AlertTriangle } from "lucide-react";
-import { getDashboard } from "../services/dashboard";
 import PageHeader from "../components/PageHeader";
-import StatCard from "../components/StatCard";
+import Button from "../components/Button";
+import MetricGrid from "../components/MetricGrid";
 import { PriorityEdge, StatusBadge } from "../components/Badges";
 import { formatDate, formatDateTime } from "../utils/format";
+import { entityUrl } from "../utils/entities";
 import { useAuth } from "../hooks/useAuth";
+import { useResource } from "../hooks/useResource";
 
 export default function Dashboard() {
-  const { user } = useAuth();
-  const [data, setData] = useState(null);
-  const [loading, setLoading] = useState(true);
-
-  useEffect(() => {
-    getDashboard()
-      .then(setData)
-      .finally(() => setLoading(false));
-  }, []);
-
-  if (loading) {
-    return <p className="text-ink-muted">Loading your dashboard…</p>;
-  }
-
-  const { stats, my_open_tasks, recent_activity } = data;
-
-  return (
-    <div>
-      <PageHeader title={`Welcome back, ${user?.name?.split(" ")[0]}`} subtitle="Here's where things stand today." />
-
-      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
-        <StatCard label="My Tasks" value={stats.my_tasks} icon={ListTodo} accent="#5B9FE8" />
-        <StatCard label="Pending" value={stats.pending_tasks} icon={Clock} accent="#D9A441" />
-        <StatCard label="Completed" value={stats.completed_tasks} icon={CheckCircle2} accent="#34C795" />
-        <StatCard label="Overdue" value={stats.overdue_tasks} icon={AlertTriangle} accent="#EF5B5B" />
+  const { user, can } = useAuth();
+  const { data, loading, error, reload } = useResource("/dashboard/business");
+  return <div><PageHeader title={`Welcome back, ${user?.name?.split(" ")[0]}`} subtitle="Your work and the business at a glance." />
+    {loading && <p role="status">Loading your dashboard…</p>}
+    {error && <div role="alert" className="flex flex-wrap items-center gap-3"><p>{error}</p><Button onClick={reload} variant="secondary">Retry dashboard</Button></div>}
+    {data && !loading && !error && <>
+      <div className="grid grid-cols-1 gap-4 xl:grid-cols-2">{data.widgets.map((widget) => <section key={widget.key} className="min-w-0 rounded-xl border border-border bg-surface p-5"><h2 className="mb-4 font-display font-semibold"><Link to={widget.href} className="hover:text-accent">{widget.title} <span aria-hidden="true" className="text-accent">↗</span></Link></h2>{widget.error ? <div role="alert" className="space-y-2 text-sm"><p>{widget.error}</p><Button variant="secondary" onClick={reload}>Retry widgets</Button></div> : <MetricGrid metrics={widget.metrics} />}{widget.note && <p className="mt-3 text-xs text-ink-muted">{widget.note}</p>}</section>)}</div>
+      {!data.widgets.length && <p className="py-8 text-ink-muted">Your workspace is ready. Available work will appear here as access is assigned.</p>}
+      <div className="mt-6 grid grid-cols-1 gap-4 lg:grid-cols-2">
+        {can("tasks.view") && <section className="overflow-hidden rounded-xl border border-border bg-surface"><div className="flex justify-between border-b border-border px-5 py-4"><h2 className="font-display font-semibold">My Open Tasks</h2><Link className="text-sm text-accent" to={`/tasks?assigned_to=${user.id}`}>View all</Link></div>
+          {!data.my_open_tasks.length ? <p className="p-6 text-sm text-ink-muted">No open tasks assigned to you.</p> : <ul className="divide-y divide-border">{data.my_open_tasks.map((task) => <li key={task.id}><Link to={`/tasks/${task.id}`} className="flex items-center gap-3 p-4 hover:bg-surface-hover"><PriorityEdge priority={task.priority} /><div className="min-w-0 flex-1"><p className="truncate text-sm font-medium">{task.title}</p><p className="text-xs text-ink-muted">Due {formatDate(task.deadline)}</p></div><StatusBadge status={task.status} /></Link></li>)}</ul>}
+        </section>}
+        <section className="rounded-xl border border-border bg-surface"><div className="flex justify-between border-b border-border px-5 py-4"><h2 className="font-display font-semibold">Recent Activity</h2><Link to="/activity" className="text-sm text-accent">View all</Link></div>
+          {data.activity_error ? <p role="alert" className="p-6 text-sm">{data.activity_error} <button className="text-accent" onClick={reload}>Retry activity</button></p> : !data.recent_activity.length ? <p className="p-6 text-sm text-ink-muted">No activity yet.</p> : <ul className="divide-y divide-border">{data.recent_activity.map((item) => <li key={item.id} className="px-5 py-3"><Link className="break-words text-sm hover:text-accent" to={entityUrl(item.entity_type, item.entity_id)}>{item.title}</Link><p className="text-xs text-ink-muted">{item.action.replaceAll("_", " ").replaceAll(".", " ")} · {formatDateTime(item.created_at)}</p></li>)}</ul>}
+        </section>
       </div>
-
-      <div className="mt-6 grid grid-cols-1 gap-4 lg:grid-cols-5">
-        <div className="rounded-xl border border-border bg-surface lg:col-span-3">
-          <div className="flex items-center justify-between border-b border-border px-5 py-3.5">
-            <h2 className="font-display text-sm font-semibold text-ink">My Open Tasks</h2>
-            <Link to="/tasks" className="text-xs font-medium text-accent hover:text-accent-hover">
-              View all
-            </Link>
-          </div>
-          {my_open_tasks.length === 0 ? (
-            <p className="px-5 py-8 text-center text-sm text-ink-muted">
-              Nothing on your plate right now. Enjoy it.
-            </p>
-          ) : (
-            <ul className="divide-y divide-border">
-              {my_open_tasks.map((task) => (
-                <li key={task.id}>
-                  <Link
-                    to={`/tasks/${task.id}`}
-                    className="flex items-center gap-3 px-5 py-3 transition hover:bg-surface-hover"
-                  >
-                    <PriorityEdge priority={task.priority} />
-                    <div className="min-w-0 flex-1">
-                      <p className="truncate text-sm font-medium text-ink">{task.title}</p>
-                      <p className="truncate text-xs text-ink-muted">
-                        {task.project?.name} · Due {formatDate(task.deadline)}
-                      </p>
-                    </div>
-                    <StatusBadge status={task.status} />
-                  </Link>
-                </li>
-              ))}
-            </ul>
-          )}
-        </div>
-
-        <div className="rounded-xl border border-border bg-surface lg:col-span-2">
-          <div className="border-b border-border px-5 py-3.5">
-            <h2 className="font-display text-sm font-semibold text-ink">Recent Activity</h2>
-          </div>
-          {recent_activity.length === 0 ? (
-            <p className="px-5 py-8 text-center text-sm text-ink-muted">No activity yet.</p>
-          ) : (
-            <ul className="divide-y divide-border">
-              {recent_activity.map((item) => (
-                <li key={item.id} className="px-5 py-3">
-                  <Link to={`/tasks/${item.id}`} className="text-sm text-ink hover:text-accent">
-                    {item.title}
-                  </Link>
-                  <p className="text-xs text-ink-muted">
-                    updated to <span className="capitalize">{item.status.replace("_", " ")}</span> ·{" "}
-                    {formatDateTime(item.updated_at)}
-                  </p>
-                </li>
-              ))}
-            </ul>
-          )}
-        </div>
-      </div>
-    </div>
-  );
+    </>}
+  </div>;
 }

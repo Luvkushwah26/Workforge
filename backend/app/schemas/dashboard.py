@@ -14,6 +14,8 @@ class DashboardStats(BaseModel):
 
 class RecentActivityItem(BaseModel):
     id: int
+    event_id: int | None = None
+    action: str | None = None
     title: str
     status: str
     updated_at: str

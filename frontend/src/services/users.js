@@ -1,7 +1,7 @@
 import api from "./api";
 
-export async function listUsers() {
-  const { data } = await api.get("/users/");
+export async function listUsers(params = {}) {
+  const { data } = await api.get("/users/", { params });
   return data;
 }
 

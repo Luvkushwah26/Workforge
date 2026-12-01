@@ -2,62 +2,68 @@ from contextlib import asynccontextmanager
 
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.staticfiles import StaticFiles
 
 from app import models  # noqa: F401  (registers all tables on Base.metadata)
 from app.config import settings
-from app.database import Base, SessionLocal, engine
-from app.models.category import Category
+from app.database import engine
+from app.utils.migrations import require_schema_current
+from app.utils.request_limits import RequestBodyLimit
 from app.routers import attachments, auth, categories, comments, dashboard, projects, tasks, users
-from app.utils.defaults import DEFAULT_CATEGORIES
+from app.routers import platform
+from app.routers import task_v2
+from app.routers import customers, crm
+from app.routers import support, documents, integrations
+from app.routers import finance
+from app.routers import team, resources
+from app.routers import operations
 
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
-    Base.metadata.create_all(bind=engine)
-    _seed_default_categories()
+    require_schema_current(engine)
     yield
 
 
 app = FastAPI(
     title="WorkForge API",
-    description="Internal business management system - tasks, projects, and teams.",
-    version="1.0.0",
+    description="Internal operations: work, customers, support, finance, team and shared resources.",
+    version="2.0.0",
     lifespan=lifespan,
 )
 
 # In local dev the frontend runs on Vite's default port. In production, set
 # CORS_ORIGINS in your environment to your deployed frontend's URL.
+app.add_middleware(RequestBodyLimit, max_bytes=(settings.max_upload_mb + 1) * 1024 * 1024)
 app.add_middleware(
     CORSMiddleware,
     allow_origins=settings.cors_origins_list,
     allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],
+    expose_headers=["X-Total-Count"],
 )
 
 app.include_router(auth.router)
 app.include_router(users.router)
 app.include_router(projects.router)
 app.include_router(categories.router)
+app.include_router(task_v2.router)
 app.include_router(tasks.router)
 app.include_router(comments.router)
 app.include_router(attachments.router)
 app.include_router(dashboard.router)
+app.include_router(platform.router)
+app.include_router(customers.router)
+app.include_router(crm.router)
+app.include_router(support.router)
+app.include_router(documents.router)
+app.include_router(integrations.router)
+app.include_router(finance.router)
+app.include_router(team.router)
+app.include_router(resources.router)
+app.include_router(operations.router)
 
-app.mount("/uploads", StaticFiles(directory=settings.upload_dir), name="uploads")
-
-
-def _seed_default_categories():
-    """Insert the standard category set once, the first time the app runs."""
-    db = SessionLocal()
-    try:
-        if db.query(Category).count() == 0:
-            for name in DEFAULT_CATEGORIES:
-                db.add(Category(name=name, is_default=True))
-            db.commit()
-    finally:
-        db.close()
+# Legacy /uploads paths are served by a permission-checked compatibility route.
 
 
 @app.get("/")
