@@ -1,0 +1,35 @@
+name: Docker and backend CI
+
+on:
+  push:
+
+jobs:
+  docker-and-tests:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_DB: workforge_test
+          POSTGRES_USER: workforge
+          POSTGRES_PASSWORD: test-only-password
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U workforge -d workforge_test"
+          --health-interval 5s --health-timeout 5s --health-retries 10
+    env:
+      WORKFORGE_TEST_DATABASE_URL: postgresql://workforge:test-only-password@127.0.0.1:5432/workforge_test
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build API image
+        run: docker build -t workforge:ci .
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13.5"
+      - name: Install test dependencies
+        run: python -m pip install -r requirements-dev.txt
+        working-directory: backend
+      - name: Run backend tests
+        run: python -m pytest
+        working-directory: backend

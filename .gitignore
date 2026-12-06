@@ -7,6 +7,9 @@ backend/**/*.pyc
 backend/workforge.db
 
 # Environment files
+.env
+.env.*
+!.env.example
 backend/.env
 frontend/.env
 

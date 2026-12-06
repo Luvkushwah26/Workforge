@@ -16,6 +16,46 @@ The API uses Python 3.13, FastAPI, SQLAlchemy, Alembic, and PostgreSQL. The inte
 
 ## Run locally
 
+### Run with Docker Compose
+
+Requirements: Docker Engine or Docker Desktop with the Compose plugin. From the repository root:
+
+```sh
+cp .env.example .env
+docker compose up --build -d
+docker compose ps
+```
+
+Open the interactive API docs at <http://localhost:8000/docs>. The API container applies the repository's existing Alembic migrations before starting Uvicorn. To create the first local administrator, run `docker compose exec api python seed_admin.py` and follow the prompts.
+
+| Variable | Purpose | Example in `.env.example` |
+| --- | --- | --- |
+| `POSTGRES_DB` | Local database name | `workforge` |
+| `POSTGRES_USER` | Local database user | `workforge` |
+| `POSTGRES_PASSWORD` | Local database password | `change-me-local-only` |
+| `SECRET_KEY` | JWT signing secret | Placeholder; replace for your environment |
+| `ALGORITHM` | JWT signing algorithm | `HS256` |
+| `ACCESS_TOKEN_EXPIRE_MINUTES` | JWT lifetime | `480` |
+| `MAX_UPLOAD_MB` | Upload size limit | `10` |
+| `BUSINESS_TIMEZONE` | Business time zone | `Asia/Kolkata` |
+| `CORS_ORIGINS` | Allowed browser origins | Local Vite origins |
+| `DATABASE_URL` | API database connection | Derived by Compose using the three `POSTGRES_*` values and host `db` |
+
+Useful commands:
+
+```sh
+docker compose logs -f api
+docker compose exec api alembic current
+docker compose down                 # Stop containers and retain database data
+docker compose down -v              # Stop containers and delete database data
+```
+
+Compose places `api` and `db` on a private project network. The API reaches PostgreSQL at `db:5432`; PostgreSQL has no host port mapping. Its named `postgres_data` volume keeps database files across container recreation and ordinary `down`. The `db` healthcheck uses `pg_isready`, and `api` waits for a healthy database before applying migrations and starting. The API healthcheck uses Python's standard library to request `/health`; it does not add a package or change application code.
+
+This is a local portfolio/development setup. It does not include TLS, production secret management, a frontend container, or automated admin creation. The `.env.example` credentials are placeholders for local use only. Back up the named volume before any destructive volume operation.
+
+### Run without Docker
+
 Use Python 3.13 and PostgreSQL 18. Create an isolated database and configure `backend/.env` from `backend/.env.example`. Never point development or tests at a production database.
 
 ```sh
